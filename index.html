@@ -232,7 +232,7 @@ body.busy #authView button{opacity:1}
 <label class="fld hl"><span>Kinh phí (đồng)</span><input name="kinh_phi" type="number" min="0" placeholder="0"></label>
 <label class="fld hl req"><span>Năm rà soát</span><input name="nam_ra_soat" type="number" min="2000" max="2100" required></label>
 <label class="fld two hl req"><span>Nhu cầu</span><textarea name="nhu_cau" rows="1" required></textarea></label>
-<label class="fld two hl req"><span>Tệp đính kèm (tối đa 10 MB mỗi tệp)</span><input name="files" type="file" multiple></label>
+<label class="fld two hl"><span>Tệp đính kèm (tối đa 10 MB mỗi tệp)</span><input name="files" type="file" multiple></label>
 </div>
 <div id="old"></div>
 <div class="actions"><label><input type="checkbox" required> Hộ dân đã đồng ý cho thu thập thông tin</label><span><button type="reset">Nhập mới</button> <button id="add">Lưu hộ</button> <button id="upd" disabled>Cập nhật</button></span></div>
@@ -464,7 +464,6 @@ f.onsubmit = e => { e.preventDefault(); const sua = !!editId; run(sua ? 'Đang c
   fixAddr();
   const files = [...f.files.files];
   const have = editId ? (data.find(x => x.id === editId)?.tep.length || 0) : 0;
-  if (!files.length && !have) throw new Error('Vui lòng đính kèm ít nhất 1 tệp.');
   if (files.some(x => x.size > 10485760)) throw new Error('Có tệp lớn hơn 10 MB.');
   if (files.length && !gasUrl) throw new Error('Admin chưa cài đặt Google Drive nên chưa đính kèm được tệp.');
   const row = Object.fromEntries(K.filter(k => k !== 'ma_ho').map(k => [k, f.elements[k].value.trim()]));
