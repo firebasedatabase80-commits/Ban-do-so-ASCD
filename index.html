@@ -1,0 +1,696 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bản đồ số an sinh cộng đồng</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--page:#eef2f7;--card:#fff;--ink:#14263b;--muted:#5d6d80;--line:#d9e0e8;--accent:#2456e6;--on:#fff;--warn:#fff6e0;--warn-ink:#7a5600;--shadow:0 6px 24px rgba(20,38,59,.08);color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--page:#0f1620;--card:#17202c;--ink:#e8eef6;--muted:#9aa9bb;--line:#2c3a4b;--accent:#6c94ff;--on:#0d1520;--warn:#3a2f10;--warn-ink:#f2d58a;--shadow:0 6px 24px rgba(0,0,0,.4);color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;font:14px/1.55 "Be Vietnam Pro",system-ui,sans-serif;background:var(--page);color:var(--ink)}
+header,nav{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+header{background:linear-gradient(120deg,#163a8c,#2456e6);color:#fff;justify-content:space-between;padding:14px 20px}h1{font-size:18px;margin:0}.brand{display:flex;align-items:center;gap:10px;min-width:0}.brand img{width:40px;height:40px;object-fit:contain;flex:none}
+nav{margin-bottom:14px}main{max-width:1240px;margin:auto;padding:16px}a{color:var(--accent)}
+.card{background:var(--card);border-radius:16px;box-shadow:var(--shadow);padding:18px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;align-items:start}
+input,select,textarea{font:inherit;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);border-color:transparent}
+input[type=radio],input[type=checkbox]{width:auto}
+button{font:inherit;font-weight:600;padding:9px 16px;border:0;border-radius:10px;background:var(--accent);color:var(--on);cursor:pointer}
+button:disabled{opacity:.5;cursor:default}
+nav button,button[type=reset],#forgot{background:transparent;color:var(--accent);border:1px solid var(--line)}
+nav button.on{background:var(--accent);color:var(--on)}
+
+.split{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:22px;align-items:start}
+.addr{grid-column:1/-1;display:flex;gap:8px}.addr button{white-space:nowrap}.addr select{width:auto;max-width:230px;flex:none}
+.side{position:sticky;top:12px;display:grid;gap:10px}
+#pick{height:320px;border-radius:12px;border:1px solid var(--line);z-index:0}
+#found{font-size:13px;color:var(--muted)}#found p{margin:0 0 6px}
+#found .warn{background:var(--warn);color:var(--warn-ink);border-radius:8px;padding:8px 10px}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse}td,th{padding:9px;border-bottom:1px solid var(--line);text-align:left}th{color:var(--muted);font-size:12px}
+#map{height:360px;border-radius:12px;z-index:0}#msg{font-weight:600;margin:0 0 10px}[hidden]{display:none!important}
+@media (max-width:860px){.split{grid-template-columns:1fr}.side{position:static}#pick{height:260px}}
+
+nav{background:var(--card);padding:5px;border-radius:12px;width:fit-content;box-shadow:var(--shadow)}
+nav button{border:0;color:var(--muted);padding:8px 20px}
+.title{font-size:16px;margin:0 0 12px}h3{font-size:13px;color:var(--accent);margin:18px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.side h3{margin:0}.side.card{margin:0}.split{margin-bottom:16px;gap:16px}.split>.card{margin:0}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.fld{display:grid;gap:4px;align-content:start;min-width:0}.fld>span{font-size:12px;font-weight:500;color:var(--muted)}.fld:has(>[hidden]){display:none}
+.wide{grid-column:1/-1}input[readonly]{background:var(--page)}
+.seg{display:flex;gap:14px;padding:10px 0}
+.actions,.bar{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;align-items:center}
+.actions{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}.bar .title{margin:0}.bar{margin-bottom:12px}
+button.ghost,.ghost.file{background:transparent;color:var(--accent);border:1px solid var(--line)}
+.file{display:inline-block;padding:8px 16px;border-radius:10px;font-weight:600;cursor:pointer;position:relative}
+.file input{position:absolute;inset:0;opacity:0;cursor:pointer}.file:focus-within{outline:2px solid var(--accent)}
+button.del{color:#d33}button.danger{background:#b91c1c;color:#fff}
+button.link{background:none;color:var(--accent);padding:0;font-weight:500;text-decoration:underline}
+thead th{background:var(--page);white-space:nowrap}tbody tr:hover{background:var(--page)}td:last-child{white-space:nowrap}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:600;white-space:nowrap;border:1px solid currentColor}
+.s0{color:#d9363e}.s1{color:#b57600}.s2{color:#23873a}
+.settings{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px;align-items:start}
+.sub{color:var(--muted);margin:0 0 14px}.steps{padding-left:20px}.steps li{margin-bottom:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.row input{max-width:160px}
+.danger-zone{border-top:4px solid #b91c1c}
+
+/* giao diện gọn */
+body{font-size:13px;line-height:1.45}
+header{padding:8px 16px}h1{font-size:15px}.brand img{width:30px;height:30px}
+main{max-width:1140px;padding:12px}
+.card{padding:14px;border-radius:10px;margin-bottom:12px;box-shadow:none;border:1px solid var(--line)}
+input,select,textarea{padding:6px 9px;border-radius:7px}
+button,.file{padding:6px 12px;border-radius:7px;font-size:12.5px}
+nav{margin-bottom:10px;padding:3px;border-radius:9px;box-shadow:none;border:1px solid var(--line)}nav button{padding:5px 16px}
+.grid,.cols{gap:8px}.split{grid-template-columns:minmax(0,1fr) 320px;gap:12px;margin-bottom:12px}
+.title{font-size:14px;margin-bottom:8px}h3{font-size:12.5px;margin:12px 0 8px;padding-bottom:4px}
+#stats .card{padding:10px 14px;margin:0}#stats h2{font-size:18px;margin:2px 0 0}#stats{margin-bottom:12px}
+.fld{gap:2px}.fld>span{font-size:11.5px}.seg{padding:6px 0}textarea{min-height:56px}
+.actions{margin-top:10px;padding-top:10px}.bar{margin-bottom:8px}
+#pick{height:260px}#found{font-size:12px}
+td,th{padding:6px 8px}th{font-size:11.5px}.pill{font-size:11px;padding:1px 8px}td button{padding:3px 9px}td button.link{padding:0}
+.sub{margin-bottom:10px}.steps{margin:10px 0}.steps li{margin-bottom:6px}.danger-zone{border-top:3px solid #b91c1c}
+@media (max-width:860px){.split{grid-template-columns:1fr}input,select,textarea{font-size:16px}}
+
+/* phiếu nhập gọn, nút luôn nhìn thấy */
+.cols{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 8px}.two{grid-column:span 2}
+#f h3{margin:8px 0 6px}#f .title{margin:0}#f input,#f select,#f textarea{padding:5px 8px}
+#f textarea{min-height:0;height:31px;resize:vertical}#f input[type=file]{padding:3px 6px}.seg{gap:8px;padding:5px 0;white-space:nowrap;font-size:12px}
+.actions{position:sticky;bottom:0;background:var(--card);margin-top:8px;padding:8px 0;z-index:2}
+.hl>span{color:var(--accent);font-weight:600}
+.req>span::after{content:" *";color:#e11d2e;font-weight:700}
+.note-req{margin:0 0 6px;font-size:12px;color:var(--muted)}.note-req b{color:#e11d2e}
+#f input:invalid:not(:focus),#f textarea:invalid:not(:focus){border-color:var(--line)}
+#pick{height:230px}
+th:last-child,td:last-child{position:sticky;right:0;background:var(--card);text-align:center}thead th:last-child{background:var(--page)}
+@media (max-width:1050px){.cols{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+#msg{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:2000;display:flex;align-items:center;gap:10px;width:max-content;max-width:calc(100% - 24px);margin:0;padding:10px 16px;border-radius:10px;background:#1f7a37;color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+#msg:empty{display:none}#msg.err{background:#b91c1c}#msg.wait{background:#163a8c}
+#msg.wait::before{content:"";flex:none;width:14px;height:14px;border:2px solid #fff;border-top-color:transparent;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+body.busy{cursor:progress}body.busy button{pointer-events:none;opacity:.6}
+
+/* ===== màn hình đăng nhập: giao diện nổi + vòng tiến trình (theo dangnhap.html) ===== */
+body.auth{background:#e4e9f0}
+body.auth header{display:none}
+body.auth main{max-width:none;margin:0;padding:0}
+body.auth #msg{display:none}
+#authView{--lg-bg:#e4e9f0;--lg-light:#fff;--lg-dark:#b4bfd0;--lg-ink:#1e2a4a;--lg-muted:#6f7b92;--lg-accent:#3b4cca;--lg-danger:#d6455d;--lg-ok:#1f9d73;color-scheme:light;background:var(--lg-bg);color:var(--lg-ink);font-family:"Plus Jakarta Sans","Be Vietnam Pro",Inter,"Segoe UI",system-ui,sans-serif}
+#authView .auth-wrap{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:20px}
+#authView .lg-brand{display:flex;flex-direction:column;align-items:center;gap:.5em;margin-bottom:.9em}
+#authView .lg-brand img{width:3.4em;height:3.4em;object-fit:contain;flex:none}
+#authView .lg-brand b{display:block;font-size:.86em;font-weight:800;letter-spacing:.02em;line-height:1.3;color:var(--lg-ink)}
+#authView .lg-stage{position:relative;container-type:inline-size;width:max(300px,min(94vw,520px,calc(100vh - 40px)));aspect-ratio:1;animation:lgFloat 7s ease-in-out infinite}
+@keyframes lgFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+#authView .lg-ring{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#authView .lg-track{fill:none;stroke:rgba(180,191,208,.55);stroke-width:1.2}
+#authView .lg-bar{fill:none;stroke:url(#lgRg);stroke-width:1.6;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;opacity:0;transform:rotate(-90deg);transform-box:view-box;transform-origin:50% 50%;transition:stroke-dashoffset .7s cubic-bezier(.4,0,.2,1),opacity .3s}
+#authView .lg-knob{opacity:0;transform-box:view-box;transform-origin:50% 50%;transition:transform .7s cubic-bezier(.4,0,.2,1),opacity .3s}
+#authView .lg-knob circle{fill:var(--lg-accent);stroke:#fff;stroke-width:.7;filter:drop-shadow(0 0 .8px rgba(30,42,74,.5));transition:fill .3s}
+#authView .lg-stage.ok .lg-bar{stroke:var(--lg-ok)}
+#authView .lg-stage.ok .lg-knob circle{fill:var(--lg-ok)}
+#authView .lg-disc{position:absolute;inset:6%;border-radius:50%;background:var(--lg-bg);box-shadow:1.1em 1.1em 2.4em var(--lg-dark),-1.1em -1.1em 2.4em var(--lg-light);font-size:max(2.9cqw,11px)}
+#authView .lg-view{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 16%;text-align:center;animation:lgIn .45s backwards}
+#authView .lg-view.out{opacity:0;visibility:hidden;transform:scale(.88);transition:opacity .35s,transform .35s,visibility 0s .35s}
+@keyframes lgIn{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}
+#authView .lg-view h2{margin:0;font-size:1.75em;font-weight:800;letter-spacing:-.02em;color:var(--lg-ink)}
+#authView .lg-sub{margin:.3em 0 0;font-size:.8em;line-height:1.4;color:var(--lg-muted)}
+#authView .lg-hint{min-height:1.5em;font-size:.76em;line-height:1.35;margin:.4em 0 .55em}
+#authView .lg-hint.err{color:var(--lg-danger)}
+#authView .lg-hint.done{color:var(--lg-ok)}
+#authView .lg-hint.wait{color:var(--lg-muted)}
+#authView .lg-field{position:relative;width:100%;margin-bottom:.75em}
+#authView .lg-field input{width:100%;padding:.78em 3em;border:0;outline:0;border-radius:2em;background:var(--lg-bg);font:inherit;font-weight:500;color:var(--lg-ink);box-shadow:inset .3em .3em .6em var(--lg-dark),inset -.3em -.3em .6em var(--lg-light);transition:box-shadow .3s}
+#authView .lg-field input::placeholder{color:#8f9ab0;font-weight:400}
+#authView .lg-field input:focus{outline:0;border:0;box-shadow:inset .3em .3em .6em var(--lg-dark),inset -.3em -.3em .6em var(--lg-light),0 0 0 2px rgba(59,76,202,.3)}
+#authView .lg-field.bad input{animation:lgShake .4s;box-shadow:inset .3em .3em .6em var(--lg-dark),inset -.3em -.3em .6em var(--lg-light),0 0 0 2px rgba(214,69,93,.6)}
+@keyframes lgShake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+#authView .lg-ico{position:absolute;left:1.1em;top:50%;width:1.2em;height:1.2em;transform:translateY(-50%);color:var(--lg-muted);pointer-events:none;transition:color .2s}
+#authView .lg-field:focus-within .lg-ico{color:var(--lg-accent)}
+#authView .lg-ico svg,#authView .lg-eye svg{width:100%;height:100%;display:block}
+#authView .lg-eye{position:absolute;top:50%;right:.6em;width:2em;height:2em;padding:.35em;transform:translateY(-50%);border:0;border-radius:0;background:none;color:var(--lg-muted);cursor:pointer;transition:color .2s}
+#authView .lg-eye .eye-off{display:none}
+#authView .lg-eye:hover,#authView .lg-eye[aria-pressed="true"]{color:var(--lg-accent)}
+#authView .lg-eye[aria-pressed="true"] .eye{display:none}
+#authView .lg-eye[aria-pressed="true"] .eye-off{display:block}
+#authView .lg-btn{position:relative;width:100%;margin-top:.3em;padding:.85em;border:0;border-radius:2em;background:var(--lg-bg);color:var(--lg-accent);font:inherit;font-weight:800;cursor:pointer;box-shadow:.45em .45em .9em var(--lg-dark),-.45em -.45em .9em var(--lg-light);transition:box-shadow .2s,transform .2s}
+#authView .lg-btn:hover{transform:translateY(-1px)}
+#authView .lg-btn:active{transform:translateY(1px);box-shadow:inset .3em .3em .6em var(--lg-dark),inset -.3em -.3em .6em var(--lg-light)}
+#authView .lg-btn:disabled{cursor:default}
+#authView .lg-btn.busy{color:transparent;pointer-events:none}
+#authView .lg-btn.busy::after{content:"";position:absolute;inset:0;margin:auto;width:1.2em;height:1.2em;border:.18em solid rgba(59,76,202,.25);border-top-color:var(--lg-accent);border-radius:50%;animation:lgSpin .7s linear infinite}
+@keyframes lgSpin{to{transform:rotate(360deg)}}
+body.busy #authView button{opacity:1}
+#authView .lg-links{display:flex;justify-content:space-between;gap:1em;width:100%;margin-top:1em}
+#authView .lg-links.center{justify-content:center}
+#authView .lg-link{border:0;border-radius:0;background:none;padding:0;font:inherit;font-size:.82em;font-weight:500;color:var(--lg-muted);cursor:pointer;transition:color .2s}
+#authView .lg-link:hover{color:var(--lg-accent)}
+#authView .lg-btn:focus-visible,#authView .lg-link:focus-visible,#authView .lg-eye:focus-visible{outline:2px solid var(--lg-accent);outline-offset:3px;border-radius:2em}
+#authView .lg-success{pointer-events:none;opacity:0;visibility:hidden;transform:scale(.88);animation:none;transition:opacity .35s,transform .35s,visibility 0s .35s}
+#authView .lg-success.on{opacity:1;visibility:visible;transform:none;transition:opacity .45s .1s,transform .45s .1s,visibility 0s}
+#authView .lg-check{width:5.4em;height:5.4em;padding:1.35em;border-radius:50%;background:var(--lg-bg);box-shadow:.5em .5em 1em var(--lg-dark),-.5em -.5em 1em var(--lg-light)}
+#authView .lg-check path{fill:none;stroke:var(--lg-ok);stroke-width:4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .5s ease .35s}
+#authView .lg-success.on .lg-check path{stroke-dashoffset:0}
+#authView .lg-success h2{margin-top:.7em}
+#authView .lg-success p{margin:.35em 0 0;font-size:.9em;font-weight:600;color:var(--lg-ok)}
+@media (prefers-reduced-motion:reduce){#authView .lg-stage{animation:none}#authView *{transition-duration:.01ms!important}}
+</style>
+</head>
+<body class="auth">
+<header><div class="brand"><img src="logo-mat-tran-to-quoc-viet-nam.PNG" alt="Logo Mặt trận Tổ quốc Việt Nam"><h1>BẢN ĐỒ SỐ AN SINH CỘNG ĐỒNG PHƯỜNG NINH KIỀU</h1></div><div id="user" hidden><span id="email"></span> <button id="out">Đăng xuất</button></div></header>
+<main>
+<p id="msg" role="status"></p>
+<div id="authView">
+<div class="auth-wrap">
+<div class="lg-stage" id="lgStage">
+<svg class="lg-ring" viewBox="0 0 100 100" aria-hidden="true">
+<defs><linearGradient id="lgRg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b4cca"/><stop offset="1" stop-color="#22b8cf"/></linearGradient></defs>
+<circle class="lg-track" cx="50" cy="50" r="48.6"/>
+<circle class="lg-bar" cx="50" cy="50" r="48.6" pathLength="1"/>
+<g class="lg-knob"><circle cx="50" cy="1.4" r="1.8"/></g>
+</svg>
+<div class="lg-disc">
+<form id="login" class="lg-view">
+<div class="lg-brand"><img src="logo-mat-tran-to-quoc-viet-nam.PNG" alt="Logo Mặt trận Tổ quốc Việt Nam"><b>BẢN ĐỒ SỐ AN SINH CỘNG ĐỒNG</b></div>
+<h2>Đăng nhập</h2>
+<p class="lg-sub">Tài khoản do quản trị viên cấp</p>
+<div class="lg-hint" role="status"></div>
+<div class="lg-field"><span class="lg-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg></span><input name="email" type="email" placeholder="Email được cấp" aria-label="Email được cấp" required autocomplete="username"></div>
+<div class="lg-field"><span class="lg-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span><input name="password" type="password" placeholder="Mật khẩu" aria-label="Mật khẩu" required autocomplete="current-password"><button type="button" class="lg-eye" aria-pressed="false" aria-label="Hiện mật khẩu"><svg class="eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.9 10.9 0 0 1 12 19C5 19 1 12 1 12a18.5 18.5 0 0 1 5.06-5.94"/><path d="M9.9 4.24A10.9 10.9 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12A3 3 0 1 1 9.88 9.88"/><line x1="1" y1="1" x2="23" y2="23"/></svg></button></div>
+<button class="lg-btn" type="submit">Đăng nhập</button>
+<div class="lg-links center"><button type="button" id="forgot" class="lg-link">Quên mật khẩu?</button></div>
+</form>
+<form id="reset" class="lg-view" hidden>
+<div class="lg-brand"><img src="logo-mat-tran-to-quoc-viet-nam.PNG" alt="Logo Mặt trận Tổ quốc Việt Nam"><b>BẢN ĐỒ SỐ AN SINH CỘNG ĐỒNG</b></div>
+<h2>Mật khẩu mới</h2>
+<p class="lg-sub">Mật khẩu từ 8 ký tự</p>
+<div class="lg-hint" role="status"></div>
+<div class="lg-field"><span class="lg-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span><input name="password" type="password" minlength="8" placeholder="Mật khẩu mới" aria-label="Mật khẩu mới (từ 8 ký tự)" required autocomplete="new-password"><button type="button" class="lg-eye" aria-pressed="false" aria-label="Hiện mật khẩu"><svg class="eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.9 10.9 0 0 1 12 19C5 19 1 12 1 12a18.5 18.5 0 0 1 5.06-5.94"/><path d="M9.9 4.24A10.9 10.9 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12A3 3 0 1 1 9.88 9.88"/><line x1="1" y1="1" x2="23" y2="23"/></svg></button></div>
+<button class="lg-btn" type="submit">Lưu mật khẩu mới</button>
+</form>
+<div class="lg-view lg-success" id="lgOk">
+<svg class="lg-check" viewBox="0 0 52 52" aria-hidden="true"><path d="M8 27 L21 40 L44 13" pathLength="1"/></svg>
+<h2 id="lgOkT"></h2><p id="lgOkP"></p>
+</div>
+</div>
+</div>
+</div>
+</div>
+
+<div id="app" hidden>
+<nav><button data-tab="dash" class="on">Tổng quan</button><button data-tab="list">Hộ dân</button><button data-tab="set">Cài đặt</button></nav>
+<div id="filter" class="card grid"><input id="q" placeholder="Tìm kiếm"><select id="fk" aria-label="Khu vực"></select><select id="fy"></select><select id="fs"></select><button id="export">Xuất Excel theo bộ lọc</button></div>
+
+<section id="dash"><div id="stats" class="grid"></div><div class="card scroll"><table id="areas"></table></div></section>
+
+<section id="list" hidden>
+<form id="f" class="split">
+<div class="card">
+<h2 class="title">Phiếu thông tin hộ dân</h2>
+<p class="note-req">Ô có dấu <b>*</b> màu đỏ là bắt buộc nhập.</p>
+<h3>Chủ hộ và nơi ở</h3>
+<div class="cols">
+<div class="fld wide hl req"><span>Địa chỉ</span><div class="addr"><input name="dia_chi" aria-label="Địa chỉ" required placeholder="Số nhà, tên đường (vd: 12 Đinh Công Tráng)"><select id="sfx" aria-label="Quận/huyện, tỉnh/thành" hidden></select><button type="button" id="find">Tìm vị trí</button></div></div>
+<label class="fld hl req"><span>Tên chủ hộ</span><input name="ten_chu_ho" required></label>
+<label class="fld hl"><span>Mã hộ</span><input name="ma_ho" placeholder="Tự động" readonly></label>
+<label class="fld hl req"><span>Số điện thoại</span><input name="sdt" type="tel" placeholder="Nhập số điện thoại" required></label>
+<label class="fld hl req"><span>Khu vực</span><select name="khu_vuc" required></select></label>
+<div class="fld hl req"><span>Cư trú</span><div class="seg"><label><input type="radio" name="cu_tru" value="Thường trú" checked> Thường trú</label><label><input type="radio" name="cu_tru" value="Tạm trú"> Tạm trú</label></div></div>
+</div>
+<h3>Rà soát và hỗ trợ</h3>
+<div class="cols">
+<label class="fld hl req"><span>Đối tượng</span><select name="doi_tuong" required></select></label>
+<label class="fld hl req"><span>Đối tượng khác</span><input name="doi_tuong_khac" placeholder="Ghi rõ" hidden></label>
+<label class="fld hl req"><span>Trạng thái</span><select name="trang_thai" required></select></label>
+<label class="fld hl"><span>Kinh phí (đồng)</span><input name="kinh_phi" type="number" min="0" placeholder="0"></label>
+<label class="fld hl req"><span>Năm rà soát</span><input name="nam_ra_soat" type="number" min="2000" max="2100" required></label>
+<label class="fld two hl req"><span>Nhu cầu</span><textarea name="nhu_cau" rows="1" required></textarea></label>
+<label class="fld two hl req"><span>Tệp đính kèm (tối đa 10 MB mỗi tệp)</span><input name="files" type="file" multiple></label>
+</div>
+<div id="old"></div>
+<div class="actions"><label><input type="checkbox" required> Hộ dân đã đồng ý cho thu thập thông tin</label><span><button type="reset">Nhập mới</button> <button id="add">Lưu hộ</button> <button id="upd" disabled>Cập nhật</button></span></div>
+</div>
+<aside class="side card">
+<h3>Vị trí trên bản đồ</h3>
+<div id="pick" aria-label="Bản đồ vị trí hộ"></div>
+<input name="toa_do" aria-label="Tọa độ" placeholder="Tọa độ (tự điền khi tìm)">
+<div id="found" aria-live="polite">Bấm “Tìm vị trí”, hoặc bấm lên bản đồ để chọn điểm.</div>
+</aside>
+</form>
+<div class="card">
+<div class="bar"><h2 class="title">Danh sách hộ dân</h2><span><button id="tpl" class="ghost">Tải file mẫu</button> <label class="ghost file">Nhập từ Excel<input id="imp" type="file" accept=".xlsx,.xls"></label></span></div>
+<div class="scroll"><table><thead><tr><th>Mã</th><th>Chủ hộ</th><th>Khu vực</th><th>Đối tượng</th><th>Kinh phí</th><th>Trạng thái</th><th>Tệp</th><th>Thao tác</th></tr></thead><tbody id="rows"></tbody></table></div>
+</div>
+</section>
+
+<section id="set" hidden>
+<div class="settings">
+<div class="card">
+<div class="bar"><h2 class="title">Kết nối Google Drive</h2><small id="badge" class="pill"></small></div>
+<p class="sub">Tệp đính kèm của mọi khu vực được lưu trên Drive của Admin.</p>
+<label class="fld"><span>Link Web App Google Apps Script</span><input id="gas" placeholder="https://script.google.com/macros/s/.../exec"></label>
+
+<div class="row"><button id="save">Lưu cấu hình</button><button id="test" class="ghost">Kiểm tra kết nối</button><button id="sync" class="ghost">Đồng bộ Google Sheet</button></div>
+<div class="row">
+  <a href="https://docs.google.com/spreadsheets/d/1xEt01EbImlsHE2S_2qAXQmpEVA5tVzeBa6b6JJcFm9w/edit" target="_blank" rel="noopener">Mở Google Sheet</a>
+  <span>|</span>
+  <a href="https://drive.google.com/drive/folders/1Vwbnz4StZpf7BoqpK9-Z1OPLt_GGh1Ya" target="_blank" rel="noopener">Mở thư mục tệp đính kèm</a>
+</div>
+</div>
+<div class="card">
+<h2 class="title">Địa chỉ mặc định</h2>
+<p class="sub">Mỗi dòng là một phần đuôi địa chỉ. Người dùng chỉ nhập số nhà và tên đường, khi rời ô hệ thống tự thêm phần đuôi. Dòng đầu tiên là mặc định; có từ 2 dòng trở lên thì ô địa chỉ sẽ có danh sách để chọn.</p>
+<label class="fld"><span>Danh sách (mỗi dòng một mục)</span><textarea id="sfxset" rows="5" placeholder="Ninh Kiều, Cần Thơ&#10;Bình Thủy, Cần Thơ&#10;Cái Răng, Cần Thơ"></textarea></label>
+<div class="row"><button id="savesfx">Lưu địa chỉ mặc định</button></div>
+</div>
+<div class="card danger-zone">
+<h2 class="title">Giải phóng dung lượng</h2>
+<p class="sub">Áp dụng cho dữ liệu của tất cả khu vực. Xóa rồi không khôi phục được.</p>
+<ol class="steps"><li>Tải bản lưu, giải nén và mở thử Excel cùng tệp đính kèm.<br><button id="backup" class="ghost">Tải bản lưu (.zip)</button></li><li>Gõ XOA để xác nhận, rồi xóa.<div class="row"><input id="confirm" placeholder="Gõ XOA"><button id="wipe" class="danger" disabled>Xóa vĩnh viễn</button></div></li></ol>
+</div>
+</div>
+</section>
+</div>
+</main>
+<script>
+// ĐIỀN 2 GIÁ TRỊ (không dùng service_role / secret key)
+const SUPABASE_URL = 'https://pjmbtvoarltkhpnuclkd.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_xOJ3Py4O4l9TSvWvv6B7DA_Uys7pIuv';
+
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const $ = id => document.getElementById(id);
+const f = $('f');
+const ST = ['Chưa hỗ trợ','Đang thực hiện','Đã hỗ trợ'];
+const DT = ['Nghèo','Cận nghèo','Đặc biệt khó khăn','Khác'];
+const H = ['Mã hộ','Tên chủ hộ','Cư trú','Khu vực','Địa chỉ','Số điện thoại','Đối tượng','Đối tượng khác','Nhu cầu','Kinh phí','Trạng thái','Năm rà soát','Tọa độ'];
+const K = ['ma_ho','ten_chu_ho','cu_tru','khu_vuc','dia_chi','sdt','doi_tuong','doi_tuong_khac','nhu_cau','kinh_phi','trang_thai','nam_ra_soat','toa_do'];
+let data = [], editId = null, gasUrl = '', uid, me, snapshot, busy, recovering, welcome;
+
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+let msgTimer;
+// Hộp thông báo nổi: đang xử lý (vòng xoay), thành công (xanh), lỗi (đỏ)
+const lgHints = (t, c) => document.querySelectorAll('.lg-hint').forEach(h => { h.textContent = t; h.className = 'lg-hint ' + c; });
+const say = t => {
+  const m = $('msg'); clearTimeout(msgTimer);
+  m.textContent = t;
+  m.className = busy ? 'wait' : /^(Lỗi|Sai |Nhập )/.test(t) || t.includes('Chưa đồng bộ') ? 'err' : 'done';
+  lgHints(t, m.className); // ở màn hình đăng nhập, thông báo hiện ngay trong vòng tròn
+  if (!busy && t) msgTimer = setTimeout(() => { m.textContent = ''; lgHints('', ''); }, m.className === 'err' ? 10000 : 5000);
+};
+const ok = ({data, error}) => { if (error) throw error; return data; };
+const money = n => Number(n).toLocaleString('vi-VN') + ' đ';
+const opts = a => a.map(v => `<option>${v}</option>`).join('');
+async function run(label, fn){
+  if (busy) return say('Đang xử lý, vui lòng đợi…');
+  busy = true; document.body.classList.add('busy'); say(label);
+  try { await fn(); } catch (e) { say('Lỗi: ' + e.message); }
+  busy = false; document.body.classList.remove('busy'); say($('msg').textContent);
+}
+f.khu_vuc.innerHTML = Array.from({length:22}, (_, i) => `<option value="${i+1}">Khu vực ${i+1}</option>`).join('');
+f.doi_tuong.innerHTML = opts(DT); f.trang_thai.innerHTML = opts(ST);
+$('fs').innerHTML = '<option value="">Mọi trạng thái</option>' + opts(ST);
+f.doi_tuong.onchange = () => { const k = f.doi_tuong.value === 'Khác'; f.doi_tuong_khac.hidden = !k; f.doi_tuong_khac.required = k; };
+
+// ---- Màn hình đăng nhập: vòng tiến trình, hiện/ẩn mật khẩu, hiệu ứng thành công ----
+const lgStage = $('lgStage'), lgBar = lgStage.querySelector('.lg-bar'), lgKnob = lgStage.querySelector('.lg-knob');
+const authForm = () => $('reset').hidden ? $('login') : $('reset');
+function ring(done){
+  const ins = [...authForm().querySelectorAll('input')];
+  const p = done ? 1 : ins.filter(i => i.value.trim()).length / ins.length;
+  lgStage.classList.toggle('ok', !!done);
+  lgBar.style.strokeDashoffset = 1 - p; lgBar.style.opacity = p ? 1 : 0;
+  lgKnob.style.transform = `rotate(${p * 360}deg)`; lgKnob.style.opacity = p ? 1 : 0;
+}
+function shake(){ authForm().querySelectorAll('.lg-field').forEach(g => { g.classList.remove('bad'); void g.offsetWidth; g.classList.add('bad'); }); }
+function showOk(title, text){
+  $('lgOkT').textContent = title; $('lgOkP').textContent = text;
+  ['login','reset'].forEach(i => $(i).classList.add('out')); $('lgOk').classList.add('on'); ring(true);
+}
+['login','reset'].forEach(i => $(i).addEventListener('input', e => { ring(); const g = e.target.closest('.lg-field'); if (g) g.classList.remove('bad'); }));
+document.querySelectorAll('#authView .lg-eye').forEach(b => b.onclick = () => {
+  const inp = b.parentElement.querySelector('input'), on = b.getAttribute('aria-pressed') !== 'true';
+  inp.type = on ? 'text' : 'password'; b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', on ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'); inp.focus();
+});
+setTimeout(() => ring(), 400); // trường hợp trình duyệt tự điền sẵn
+
+const show = v => {
+  ['login','reset','app'].forEach(i => $(i).hidden = i !== v); $('user').hidden = v !== 'app';
+  $('authView').hidden = v === 'app'; document.body.classList.toggle('auth', v !== 'app');
+  ring();
+};
+sb.auth.onAuthStateChange((ev, s) => setTimeout(async () => {
+  if (ev === 'PASSWORD_RECOVERY') { recovering = true; return show('reset'); }
+  if (ev === 'SIGNED_OUT') return location.reload();
+  if (!s || uid || recovering) return;
+  uid = s.user.id; $('email').textContent = s.user.email;
+  if (welcome) { welcome = false; showOk('Chào mừng trở lại!', 'Đăng nhập thành công'); await new Promise(r => setTimeout(r, 1100)); } // cho kịp xem hiệu ứng
+  show('app');
+  run('Đang tải…', async () => {
+    me = ok(await sb.from('phan_quyen').select('khu_vuc,la_admin').eq('user_id', uid).maybeSingle());
+    if (!me) { $('app').hidden = true; return say('Tài khoản chưa được phân khu vực. Liên hệ quản trị viên.'); }
+    applyRole();
+    const cd = ok(await sb.from('cai_dat').select('*').limit(1).maybeSingle());
+    gasUrl = cd?.gas_url || '';
+    $('gas').value = gasUrl; badge(); $('sfxset').value = cd?.dia_chi_mac_dinh || ''; setSuffixes($('sfxset').value); await load(); say('');
+  });
+}, 0));
+$('login').onsubmit = e => { e.preventDefault(); const btn = e.target.querySelector('.lg-btn'); btn.classList.add('busy'); run('Đang đăng nhập…', async () => {
+  welcome = true;
+  const { error } = await sb.auth.signInWithPassword(Object.fromEntries(new FormData(e.target)));
+  if (error) { welcome = false; shake(); }
+  say(error ? 'Sai email hoặc mật khẩu.' : '');
+}).finally(() => btn.classList.remove('busy')); };
+$('forgot').onclick = () => run('Đang gửi…', async () => {
+  const email = $('login').email.value.trim();
+  if (!email) return say('Nhập email trước.');
+  ok(await sb.auth.resetPasswordForEmail(email, {redirectTo: location.origin + location.pathname}));
+  say('Nếu email đã được cấp tài khoản, hãy kiểm tra hộp thư.');
+});
+$('reset').onsubmit = e => { e.preventDefault(); const btn = e.target.querySelector('.lg-btn'); btn.classList.add('busy'); run('Đang lưu…', async () => {
+  ok(await sb.auth.updateUser({password: e.target.password.value}));
+  showOk('Đã lưu mật khẩu mới', 'Đang chuyển vào hệ thống…'); await new Promise(r => setTimeout(r, 1100));
+  location.replace(location.pathname);
+}).finally(() => btn.classList.remove('busy')); };
+$('out').onclick = () => sb.auth.signOut();
+document.querySelector('nav').onclick = e => {
+  const t = e.target.dataset.tab; if (!t) return;
+  ['dash','list','set'].forEach(i => $(i).hidden = i !== t);
+  $('filter').hidden = t === 'set';
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b === e.target));
+  if (t === 'list') { initPick(); pick.invalidateSize(); drawPoint(); }
+  if (t === 'dash') render();
+};
+
+// Chỉ để hiển thị; quyền thật được chặn ở Supabase (RLS) và Apps Script
+function applyRole(){
+  const all = Array.from({length:22}, (_, i) => i + 1), mine = me.la_admin ? all : [me.khu_vuc];
+  const html = mine.map(k => `<option value="${k}">Khu vực ${k}</option>`).join('');
+  f.khu_vuc.innerHTML = html;
+  [...f.khu_vuc.options].forEach(o => o.defaultSelected = o.index === 0);
+  $('fk').innerHTML = (me.la_admin ? '<option value="">Mọi khu vực</option>' : '') + html;
+  document.querySelector('[data-tab="set"]').hidden = !me.la_admin;
+  $('email').textContent += me.la_admin ? ' (Admin)' : ` (Khu vực ${me.khu_vuc})`;
+}
+
+async function load(){
+  const all = [];
+  for (let i = 0; ; i += 1000) {
+    const page = ok(await sb.from('ho_so').select('*').order('khu_vuc').order('ma_ho').range(i, i + 999));
+    all.push(...page); if (page.length < 1000) break;
+  }
+  data = all;
+  const y = $('fy').value, years = [...new Set(data.map(r => r.nam_ra_soat))].sort();
+  $('fy').innerHTML = '<option value="">Mọi năm rà soát</option>' + opts(years);
+  $('fy').value = years.includes(+y) ? y : '';
+  render();
+}
+const filtered = () => data.filter(r =>
+  (!$('fk').value || r.khu_vuc == $('fk').value) && (!$('fy').value || r.nam_ra_soat == $('fy').value) && (!$('fs').value || r.trang_thai === $('fs').value) &&
+  [...K.map(k => r[k]), 'khu vực ' + r.khu_vuc].join(' ').toLowerCase().includes($('q').value.trim().toLowerCase()));
+function render(){
+  const l = filtered(), sum = a => a.reduce((s, r) => s + Number(r.kinh_phi), 0);
+  $('stats').innerHTML = [['Tổng số hộ', l.length], ['Tổng kinh phí', money(sum(l))], ...ST.map(s => [s, l.filter(r => r.trang_thai === s).length])]
+    .map(([a, b]) => `<div class="card">${a}<h2>${b}</h2></div>`).join('');
+  $('areas').innerHTML = '<tr><th>Khu vực</th><th>Số hộ</th><th>Chưa hỗ trợ</th><th>Kinh phí</th></tr>' + [...new Set(l.map(r => r.khu_vuc))].map(k => {
+    const a = l.filter(r => r.khu_vuc === k);
+    return `<tr><td>Khu vực ${k}</td><td>${a.length}</td><td>${a.filter(r => r.trang_thai === ST[0]).length}</td><td>${money(sum(a))}</td></tr>`;
+  }).join('');
+  $('rows').innerHTML = l.map(r => `<tr><td>${esc(r.ma_ho)}</td><td>${esc(r.ten_chu_ho)}<br><small>${esc(r.cu_tru)}</small></td><td>${r.khu_vuc}</td><td>${esc(r.doi_tuong === 'Khác' ? r.doi_tuong_khac || 'Khác' : r.doi_tuong)}</td><td>${money(r.kinh_phi)}</td><td><span class="pill s${ST.indexOf(r.trang_thai)}">${esc(r.trang_thai)}</span></td><td>${r.tep.map(t => `<button class="link" data-get="${esc(t.id)}" data-name="${esc(t.name)}">${esc(t.name)}</button>`).join('<br>')}</td><td><button class="ghost" data-edit="${r.id}">Sửa</button> <button class="ghost del" data-del="${r.id}">Xóa</button></td></tr>`).join('') || '<tr><td colspan="8">Chưa có dữ liệu phù hợp.</td></tr>';
+
+}
+['q','fk','fy','fs'].forEach(i => $(i).oninput = render);
+
+const validGas = u => /^https:\/\/script\.google\.com\/(a\/[^\/]+\/)?macros\/s\/[\w-]+\/exec$/.test(u);
+const badge = () => { $('badge').textContent = gasUrl ? 'Đã cấu hình' : 'Chưa cấu hình'; $('badge').className = 'pill ' + (gasUrl ? 's2' : 's1'); };
+async function gas(action, payload = {}, url = gasUrl){
+  if (!validGas(url)) throw new Error('Chưa có link Web App hợp lệ (tab Cài đặt).');
+  const { data: {session} } = await sb.auth.getSession();
+  const out = await (await fetch(url, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({...payload, action, token: session.access_token})})).json();
+  if (!out.ok) throw new Error(out.error);
+  return out;
+}
+async function autoSync(msg){
+  try { if (gasUrl && me.la_admin) await gas('sync'); say(msg); }
+  catch (e) { say(msg + ' Chưa đồng bộ Google Sheet: ' + e.message); }
+}
+$('test').onclick = () => run('Đang kiểm tra…', async () => { await gas('ping', {}, $('gas').value.trim()); say('Kết nối thành công.'); });
+$('save').onclick = () => run('Đang lưu…', async () => {
+  const u = $('gas').value.trim();
+  if (!validGas(u)) throw new Error('Link phải có dạng script.google.com/macros/s/…/exec');
+  ok(await sb.from('cai_dat').upsert({owner: uid, gas_url: u})); gasUrl = u; badge(); say('Đã lưu cấu hình.');
+});
+$('savesfx').onclick = () => run('Đang lưu…', async () => {
+  const t = parseSfx($('sfxset').value).join('\n');
+  ok(await sb.from('cai_dat').upsert({owner: uid, gas_url: gasUrl, dia_chi_mac_dinh: t}));
+  $('sfxset').value = t; setSuffixes(t); say('Đã lưu địa chỉ mặc định.');
+});
+$('sync').onclick = () => run('Đang đồng bộ…', async () => { const out = await gas('sync', {full: true}); say(out.msg || 'Đã đồng bộ.'); });
+
+const b64 = file => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result.split(',')[1]); r.onerror = rej; r.readAsDataURL(file); });
+const update = async (id, row) => ok(await sb.from('ho_so').update(row).eq('id', id).select().single());
+// Đang sửa thì bật "Cập nhật", đang nhập mới thì bật "Lưu hộ"
+const setMode = id => { editId = id; $('add').disabled = !!id; $('upd').disabled = !id; };
+f.addEventListener('invalid', e => { const t = e.target; t.setCustomValidity(t.type === 'checkbox' ? 'Cần xác nhận hộ dân đã đồng ý.' : 'Vui lòng nhập thông tin này.'); }, true);
+['input','change'].forEach(ev => f.addEventListener(ev, e => e.target.setCustomValidity && e.target.setCustomValidity('')));
+f.onreset = () => { const k = $('sfx').value; setTimeout(() => { $('sfx').value = k; hint(); }); seq++; setTimeout(drawPoint); note('Bấm “Tìm vị trí”, hoặc bấm lên bản đồ để chọn điểm.'); setMode(null); $('old').innerHTML = ''; f.doi_tuong_khac.hidden = true; f.doi_tuong_khac.required = false; };
+f.onsubmit = e => { e.preventDefault(); const sua = !!editId; run(sua ? 'Đang cập nhật…' : 'Đang lưu…', async () => {
+  fixAddr();
+  const files = [...f.files.files];
+  const have = editId ? (data.find(x => x.id === editId)?.tep.length || 0) : 0;
+  if (!files.length && !have) throw new Error('Vui lòng đính kèm ít nhất 1 tệp.');
+  if (files.some(x => x.size > 10485760)) throw new Error('Có tệp lớn hơn 10 MB.');
+  if (files.length && !gasUrl) throw new Error('Admin chưa cài đặt Google Drive nên chưa đính kèm được tệp.');
+  const row = Object.fromEntries(K.filter(k => k !== 'ma_ho').map(k => [k, f.elements[k].value.trim()]));
+  row.kinh_phi = Number(row.kinh_phi);
+  let r = editId ? await update(editId, row) : ok(await sb.from('ho_so').insert(row).select().single());
+  setMode(r.id);
+  for (const file of files) {
+    const out = await gas('upload', {name: r.ma_ho + '_' + file.name, type: file.type, b64: await b64(file)});
+    r = await update(r.id, {tep: [...r.tep, out.file]});
+  }
+  f.reset(); await load(); await autoSync((sua ? 'Đã cập nhật hộ ' : 'Đã lưu hộ ') + r.ma_ho + '.');
+}); };
+const oldFiles = r => $('old').innerHTML = r.tep.map((t, i) => `<p>${esc(t.name)} <button type="button" data-rm="${i}">Xóa tệp</button></p>`).join('');
+$('old').onclick = e => {
+  const i = e.target.dataset.rm; if (i === undefined) return;
+  if (e.target.textContent === 'Xóa tệp') return e.target.textContent = 'Bấm lần nữa để xóa vĩnh viễn';
+  run('Đang xóa tệp…', async () => {
+    const r = data.find(x => x.id === editId);
+    await gas('remove', {id: r.tep[i].id});
+    oldFiles(await update(r.id, {tep: r.tep.filter((_, j) => j != i)}));
+    await load(); await autoSync('Đã xóa tệp.');
+  });
+};
+async function removeRecord(r){
+  let tep = r.tep;
+  for (const t of r.tep) {
+    await gas('remove', {id: t.id});
+    tep = tep.slice(1); await update(r.id, {tep});
+  }
+  ok(await sb.from('ho_so').delete().eq('id', r.id));
+}
+$('rows').onclick = e => {
+  const {edit, del, get, name} = e.target.dataset;
+  if (get) run('Đang tải tệp…', async () => {
+    const out = await gas('get', {id: get});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(await (await fetch('data:application/octet-stream;base64,' + out.b64)).blob());
+    a.download = name; a.click(); say('');
+  });
+  if (edit) {
+    const r = data.find(x => x.id === edit);
+    f.reset(); setMode(edit);
+    K.forEach(k => f.elements[k].value = r[k] ?? '');
+    f.doi_tuong.onchange(); drawPoint(); oldFiles(r); f.scrollIntoView();
+  }
+  if (del) {
+    if (e.target.textContent === 'Xóa') return e.target.textContent = 'Xác nhận xóa';
+    run('Đang xóa…', async () => { await removeRecord(data.find(x => x.id === del)); f.reset(); await load(); await autoSync('Đã xóa.'); });
+  }
+};
+
+// Nền bản đồ: OpenStreetMap; nếu lỗi hoặc sau 4 giây chưa tải được thì chuyển sang Esri
+function addTiles(m){
+  const osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'© OpenStreetMap', referrerPolicy:'strict-origin-when-cross-origin'});
+  let loaded = false, swapped = false;
+  const swap = () => {
+    if (loaded || swapped) return;
+    swapped = true; m.removeLayer(osm);
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {maxZoom:19, attribution:'Tiles © Esri'}).addTo(m);
+  };
+  osm.once('tileload', () => loaded = true).on('tileerror', swap).addTo(m);
+  setTimeout(swap, 4000);
+}
+
+// ---- Tìm vị trí theo địa chỉ (OpenStreetMap Nominatim) ----
+let pick, pin, seq = 0;
+const note = (text, cls = '') => $('found').innerHTML = `<p class="${cls}">${esc(text)}</p>`;
+const point = () => {
+  const p = f.toa_do.value.split(',').map(x => x.trim() === '' ? NaN : Number(x));
+  return p.length === 2 && Math.abs(p[0]) <= 90 && Math.abs(p[1]) <= 180 ? p : null;
+};
+function setPoint(lat, lng){ f.toa_do.value = `${lat.toFixed(6)}, ${lng.toFixed(6)}`; drawPoint(); }
+function initPick(){
+  if (pick) return;
+  pick = L.map('pick', {scrollWheelZoom:false}).setView([10.03, 105.78], 12);
+  addTiles(pick);
+  pick.on('click', e => { const p = e.latlng.wrap(); setPoint(p.lat, p.lng); note('Đã chọn điểm trên bản đồ.'); });
+}
+function drawPoint(){
+  if (!pick) return;
+  if (pin) { pin.remove(); pin = null; }
+  const p = point();
+  if (!p) return;
+  pin = L.marker(p, {draggable:true}).addTo(pick);
+  pin.on('dragend', () => { const x = pin.getLatLng().wrap(); setPoint(x.lat, x.lng); });
+  pick.setView(p, Math.max(pick.getZoom(), 16));
+}
+// ---- Địa chỉ mặc định do Admin cài đặt ----
+let sfxList = [];
+const parseSfx = t => String(t || '').split('\n').map(x => x.replace(/^[\s,]+|[\s,]+$/g, '').replace(/\s+/g, ' ')).filter(Boolean);
+function hint(){ f.dia_chi.placeholder = 'Số nhà, tên đường' + (sfxList.length ? ' (tự thêm ' + ($('sfx').value || sfxList[0]) + ')' : ' (vd: 12 Đinh Công Tráng)'); }
+function setSuffixes(text){
+  sfxList = parseSfx(text);
+  const s = $('sfx'), keep = s.value;
+  s.innerHTML = sfxList.map(x => `<option>${esc(x)}</option>`).join('');
+  if (sfxList.includes(keep)) s.value = keep;
+  s.hidden = sfxList.length < 2; hint();
+}
+// Chỉ nhập "12 Nguyễn Việt Hồng" thì thêm đuôi; đã có dấu phẩy (người dùng tự ghi đủ) thì giữ nguyên
+function withSuffix(v, sfx){
+  v = v.replace(/\s+/g, ' ').trim().replace(/[,\s]+$/, '');
+  if (!v || !sfx || v.includes(',')) return v;
+  return v + ', ' + sfx;
+}
+const fixAddr = () => { f.dia_chi.value = withSuffix(f.dia_chi.value, $('sfx').value); };
+f.dia_chi.onchange = fixAddr;
+$('sfx').onchange = () => { // đổi lựa chọn thì thay đuôi cũ trong ô địa chỉ
+  const v = f.dia_chi.value, old = sfxList.find(x => v.toLowerCase().endsWith(', ' + x.toLowerCase()));
+  if (old) f.dia_chi.value = v.slice(0, v.length - old.length - 2) + ', ' + $('sfx').value;
+  hint();
+};
+function variants(q){
+  const base = q.normalize('NFC').replace(/\s+/g, ' ').trim();
+  const noAdmin = base.replace(/(^|[\s,])(thành phố|thị xã|thị trấn|tp\.?|đường|phường|quận|huyện|tỉnh|xã)(?=[\s,]|$)/giu, '$1').replace(/[,\s]+/g, ' ').trim();
+  const noNumber = noAdmin.replace(/^(số\s*)?[a-z]?\d+[a-z]?([\/-]\d+[a-z]?)*\s+/iu, '').trim();
+  const w = noNumber.split(' ');
+  const list = [{q:base}, {q:noAdmin}, {q:noNumber, approx:noNumber !== noAdmin}];
+  if (w.length >= 6) list.push({q:[...w.slice(0, -4), ...w.slice(-2)].join(' '), approx:true});
+  if (w.length >= 5) list.push({q:w.slice(0, -2).join(' '), approx:true});
+  const seen = new Set();
+  return list.filter(v => v.q && !seen.has(v.q) && seen.add(v.q));
+}
+// Nominatim trước; nếu không gọi được thì dùng Photon (cùng dữ liệu OpenStreetMap)
+async function geocode(q){
+  try {
+    const res = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=vn&accept-language=vi&q=${encodeURIComponent(q)}`);
+    if (res.ok) return await res.json();
+  } catch {}
+  const res = await fetch(`https://photon.komoot.io/api/?limit=5&bbox=102,8,110,23.5&q=${encodeURIComponent(q)}`);
+  if (!res.ok) throw new Error(res.status);
+  return (await res.json()).features.filter(x => x.properties.countrycode === 'VN').map(({geometry:g, properties:p}) =>
+    ({lat: g.coordinates[1], lon: g.coordinates[0], display_name: [p.name, p.street, p.district, p.city, p.state].filter(Boolean).join(', ')}));
+}
+async function findAddress(){
+  fixAddr();
+  const q = f.dia_chi.value.trim(), mine = ++seq, btn = $('find');
+  if (!q) { note('Hãy nhập địa chỉ cần tìm.'); return f.dia_chi.focus(); }
+  const stale = () => mine !== seq || f.dia_chi.value.trim() !== q;
+  btn.disabled = true; btn.textContent = 'Đang tìm…'; note('Đang tìm địa chỉ…');
+  try {
+    let hit;
+    for (const [i, v] of variants(q).entries()) {
+      if (i) await new Promise(r => setTimeout(r, 1100)); // giới hạn khoảng 1 yêu cầu/giây
+      if (stale()) return;
+      const found = await geocode(v.q);
+      if (found.length) { hit = {...found[0], approx:v.approx}; break; }
+    }
+    if (stale()) return;
+    if (!hit) return note('Không tìm thấy. Thử ghi tên đường và thành phố, hoặc bấm chọn trên bản đồ. Tọa độ cũ (nếu có) vẫn giữ nguyên.', 'warn');
+    setPoint(+hit.lat, +hit.lon);
+    $('found').innerHTML = (hit.approx ? '<p class="warn">Vị trí gần đúng theo đường hoặc khu vực. Hãy kéo ghim đến đúng nhà.</p>' : '')
+      + `<p>${esc(hit.display_name)}</p><a href="https://www.google.com/maps/search/?api=1&query=${+hit.lat},${+hit.lon}" target="_blank" rel="noopener">Mở trong Google Maps</a>`;
+  } catch {
+    if (!stale()) note('Không kết nối được dịch vụ bản đồ. Kiểm tra mạng rồi thử lại.', 'warn');
+  } finally {
+    btn.disabled = false; btn.textContent = 'Tìm vị trí';
+  }
+}
+$('find').onclick = findAddress;
+f.dia_chi.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); if (!$('find').disabled) findAddress(); } };
+f.dia_chi.oninput = () => { if (point()) note('Địa chỉ đã đổi. Bấm “Tìm vị trí” để cập nhật ghim.'); };
+f.toa_do.onchange = drawPoint;
+
+function workbook(list, link){
+  const n = Math.max(0, ...list.map(r => r.tep.length));
+  const ws = XLSX.utils.aoa_to_sheet([[...H, ...Array.from({length:n}, (_, i) => 'File đính kèm ' + (i+1))],
+    ...list.map(r => [...K.map(k => k === 'khu_vuc' ? 'Khu vực ' + r[k] : k === 'kinh_phi' ? Number(r[k]) : r[k] ?? ''), ...r.tep.map(t => t.name)])]);
+  list.forEach((r, i) => r.tep.forEach((t, j) => ws[XLSX.utils.encode_cell({r: i+1, c: H.length+j})].l = {Target: link(t)}));
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Ho so'); return wb;
+}
+$('export').onclick = () => XLSX.writeFile(workbook(filtered(), t => t.url), 'an-sinh.xlsx');
+$('tpl').onclick = () => XLSX.writeFile(workbook([], () => ''), 'mau-nhap.xlsx');
+$('imp').onchange = e => run('Đang nhập…', async () => {
+  const wb = XLSX.read(await e.target.files[0].arrayBuffer());
+  const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {defval:''});
+  e.target.value = '';
+  if (!confirm(`Nhập ${rows.length} dòng. Các hộ này đã đồng ý cho thu thập thông tin?`)) return say('Đã hủy.');
+  let count = 0; const errors = [];
+  for (const [i, x] of rows.entries()) {
+    try {
+      const r = Object.fromEntries(K.map((k, j) => [k, String(x[H[j]] ?? '').trim()]));
+      r.khu_vuc = Number(r.khu_vuc.replace(/\D/g, ''));
+      r.kinh_phi = Number(r.kinh_phi.replace(/\D/g, ''));
+      r.nam_ra_soat = Number(r.nam_ra_soat);
+      r.dia_chi = withSuffix(r.dia_chi, sfxList[0]);
+      r.cu_tru = r.cu_tru || 'Thường trú';
+      r.trang_thai = r.trang_thai || ST[0];
+      if (!DT.includes(r.doi_tuong)) { r.doi_tuong_khac = r.doi_tuong || r.doi_tuong_khac; r.doi_tuong = 'Khác'; }
+      if (!r.ten_chu_ho || !r.nam_ra_soat) throw 0;
+      ok(await sb.from('ho_so').insert(r)); count++;
+    } catch { errors.push(i + 2); }
+  }
+  await load(); await autoSync(`Đã nhập ${count} hộ.` + (errors.length ? ` Dòng lỗi hoặc trùng mã: ${errors.join(', ')}.` : ''));
+});
+
+$('backup').onclick = () => run('Đang tạo bản lưu, đừng đóng trang…', async () => {
+  snapshot = null; $('wipe').disabled = true;
+  await load();
+  if (!data.length) return say('Không có dữ liệu.');
+  const zip = new JSZip(), paths = {};
+  for (const r of data) for (const [i, t] of r.tep.entries()) {
+    const path = `tep/${r.ma_ho}/${i+1}_${t.name.replace(/[\\/:*?"<>|#%\s]+/g, '_')}`;
+    say('Đang tải ' + path);
+    zip.file(path, (await gas('get', {id: t.id})).b64, {base64:true});
+    paths[t.id] = path;
+  }
+  zip.file('du-lieu.xlsx', XLSX.write(workbook(data, t => paths[t.id]), {type:'array', bookType:'xlsx'}));
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(await zip.generateAsync({type:'blob'}));
+  a.download = `an-sinh-ban-luu-${new Date().toISOString().slice(0,10)}.zip`;
+  a.click();
+  snapshot = data.map(r => ({id: r.id, at: r.updated_at})); $('wipe').disabled = false;
+  say('Đã tạo bản lưu. Hãy kiểm tra file ZIP trước khi xóa.');
+});
+$('wipe').onclick = () => run('Đang xóa vĩnh viễn…', async () => {
+  if ($('confirm').value.trim() !== 'XOA') return say('Gõ XOA để xác nhận.');
+  await load();
+  let skipped = 0;
+  for (const s of snapshot) {
+    const r = data.find(x => x.id === s.id);
+    if (!r || r.updated_at !== s.at) { skipped++; continue; }
+    await removeRecord(r);
+  }
+  snapshot = null; $('wipe').disabled = true; $('confirm').value = '';
+  await load(); await autoSync('Đã giải phóng.' + (skipped ? ` Giữ lại ${skipped} hộ đã thay đổi sau khi sao lưu.` : ''));
+});
+</script>
+</body>
+</html>
