@@ -161,6 +161,134 @@ body.busy #authView button{opacity:1}
 #authView .lg-success h2{margin-top:.7em}
 #authView .lg-success p{margin:.35em 0 0;font-size:.9em;font-weight:600;color:var(--lg-ok)}
 @media (prefers-reduced-motion:reduce){#authView .lg-stage{animation:none}#authView *{transition-duration:.01ms!important}}
+
+/* ===== năm sinh, tuổi, hiện tại, thành viên gia đình ===== */
+.age{text-align:center;font-weight:600;color:var(--accent)}
+#f input.bad:not(:focus){border-color:#d33;background:rgba(211,51,51,.07)}
+#f select.set{background:var(--warn);color:var(--warn-ink);border-color:var(--warn-ink)}
+.mh{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.mh small{color:var(--muted);font-weight:400;font-size:11.5px}
+.count{display:inline-block;min-width:20px;padding:0 7px;margin-left:4px;border-radius:99px;background:var(--accent);color:var(--on);font-size:11px;line-height:19px;text-align:center}
+#mems{display:grid;gap:8px}
+.mem{position:relative;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1.2fr) minmax(0,1.2fr) 58px minmax(0,2.4fr);gap:6px 8px;padding:10px 42px 10px 48px;background:var(--page);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:10px;transition:border-color .2s,background .2s,opacity .2s}
+.mem-av{position:absolute;left:11px;top:28px;width:28px;height:28px;border-radius:50%;background:var(--accent);color:var(--on);display:grid;place-items:center;font-size:12.5px;font-weight:700;transition:background .2s}
+.mem-del{position:absolute;right:9px;top:28px;width:26px;height:26px;padding:0;border-radius:50%;background:transparent;color:var(--muted);border:1px solid var(--line);font-size:16px;line-height:1}
+.mem-del:hover{color:#d33;border-color:#d33}
+.mem-del.arm{width:auto;padding:0 8px;border-radius:13px;font-size:11.5px;background:#b91c1c;border-color:#b91c1c;color:#fff}
+.mem[data-h="0"]{border-left-color:#7c5cd6}.mem[data-h="0"] .mem-av{background:#7c5cd6}
+.mem[data-h="1"]{border-left-color:#b57600}.mem[data-h="1"] .mem-av{background:#b57600}
+.mem[data-h="2"]{border-left-color:#6b7280;opacity:.8}.mem[data-h="2"] .mem-av{background:#6b7280}
+.mem-add{width:100%;margin-top:8px;padding:9px;background:transparent;color:var(--accent);border:1px dashed var(--accent);border-radius:10px;font-weight:600}
+.mem-add:hover{background:var(--page)}
+@media (max-width:1050px){
+.mem{grid-template-columns:repeat(6,minmax(0,1fr))}
+.m-ten,.m-qh,.m-ht{grid-column:span 3}.m-ns{grid-column:span 2}.m-tuoi{grid-column:span 1}
+}
+@media (max-width:560px){
+.mem{grid-template-columns:repeat(2,minmax(0,1fr));padding:10px 38px 10px 44px}
+.m-ten,.m-qh,.m-ns,.m-tuoi,.m-ht{grid-column:span 1}.m-ten{grid-column:span 2}
+.mem-av{left:8px}
+}
+
+/* ===== năm rà soát ở đầu phiếu, rà soát lại sang năm mới ===== */
+.yearbar{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;padding:8px 12px 10px;margin:0 0 8px;background:var(--page);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:10px}
+.yearbar .fld{width:140px}.yearbar input{font-size:15px;font-weight:700}
+.yearbar p{margin:0;flex:1;min-width:200px;font-size:12px;color:var(--muted)}
+.renew{margin:0 0 8px;padding:8px 10px;border-radius:8px;background:var(--warn);color:var(--warn-ink);font-size:12px}
+
+/* ===== giao diện chuyên nghiệp (lớp hoàn thiện, đặt cuối để ghi đè các kiểu gọn ở trên) ===== */
+:root{--soft:#f7f9fc;--ring:rgba(36,86,230,.18);--bd:color-mix(in srgb,var(--line) 62%,var(--muted));--shadow:0 1px 2px rgba(16,32,56,.05),0 6px 20px rgba(16,32,56,.06);--head:"Plus Jakarta Sans","Be Vietnam Pro",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root{--soft:#1b2634;--ring:rgba(108,148,255,.3);--shadow:0 1px 2px rgba(0,0,0,.3),0 6px 20px rgba(0,0,0,.28)}}
+body{font-size:13.5px;-webkit-font-smoothing:antialiased}
+h1,h2,h3,.title{font-family:var(--head)}
+main{max-width:1200px;padding:18px 16px 44px}
+
+/* thanh đầu trang */
+header{position:relative;padding:10px 24px;background:linear-gradient(115deg,#0b2260 0%,#17399a 52%,#2456e6 100%);box-shadow:0 2px 14px rgba(11,34,96,.28)}
+header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,#f6c445,#e8923a 38%,rgba(232,146,58,0) 75%)}
+h1{font-size:14.5px;font-weight:800;letter-spacing:.035em}
+.brand{gap:12px}.brand img{width:38px;height:38px;filter:drop-shadow(0 1px 3px rgba(0,0,0,.35))}
+#user{display:flex;align-items:center;gap:10px;font-size:12.5px}
+#user button{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.3);box-shadow:none}
+#user button:hover{background:rgba(255,255,255,.22)}
+
+/* thẻ, thanh chuyển mục */
+.card{padding:18px 20px;border-radius:14px;border:1px solid var(--line);box-shadow:var(--shadow)}
+nav{padding:4px;margin-bottom:14px;border-radius:12px;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow)}
+nav button{padding:7px 22px;border-radius:9px;font-size:13px;color:var(--muted);box-shadow:none}
+nav button:hover:not(.on){background:var(--soft);color:var(--ink)}
+nav button.on{background:var(--accent);color:var(--on);box-shadow:0 2px 8px rgba(36,86,230,.32)}
+
+/* ô nhập */
+input,select,textarea{border-color:var(--bd);border-radius:8px;padding:7px 10px;min-height:34px;transition:border-color .15s,box-shadow .15s,background .15s}
+#f input,#f select,#f textarea{padding:6px 10px;min-height:34px}
+#f textarea{min-height:34px}
+input:hover:not(:focus):not([readonly]),select:hover:not(:focus),textarea:hover:not(:focus){border-color:var(--muted)}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 3px var(--ring)}
+#f input:invalid:not(:focus),#f textarea:invalid:not(:focus){border-color:var(--bd)}
+#f input.bad:not(:focus){border-color:#d33;background:rgba(211,51,51,.07)}
+input[readonly]{background:var(--soft);color:var(--muted)}
+input.age[readonly]{color:var(--accent)}
+input[type=radio],input[type=checkbox],#f input[type=radio],#f input[type=checkbox]{accent-color:var(--accent);min-height:0;padding:0}
+.fld{gap:4px}.fld>span,.hl>span{font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.005em}
+.note-req{font-size:12px;margin:2px 0 4px}
+
+/* nút */
+button,.file{padding:7px 15px;border-radius:8px;font-size:13px;box-shadow:0 1px 2px rgba(16,32,56,.14);transition:filter .15s,background .15s,border-color .15s,box-shadow .15s,transform .1s}
+button:not(:disabled):hover{filter:brightness(1.08)}
+button:not(:disabled):active{transform:translateY(1px)}
+nav button,button[type=reset],#forgot,button.ghost,.ghost.file,button.link,.mem-del,.mem-add{box-shadow:none}
+button[type=reset]:hover,button.ghost:hover,.ghost.file:hover{filter:none;background:var(--soft);border-color:var(--accent)}
+button.del:hover{border-color:#d33;background:rgba(211,51,51,.07)}
+td button{padding:4px 10px;font-size:12px}
+.actions{margin-top:14px;padding:12px 0 6px;background:color-mix(in srgb,var(--card) 94%,transparent);backdrop-filter:blur(6px);box-shadow:0 -10px 14px -12px rgba(16,32,56,.3)}
+#add{padding:7px 22px}
+
+/* tiêu đề từng phần */
+.title{font-size:16px;font-weight:800;letter-spacing:-.01em;margin:0 0 12px}
+#f h3,.card h3{display:flex;align-items:center;gap:9px;margin:18px 0 10px;padding:0 0 8px;font-size:13px;font-weight:700;color:var(--ink);border-bottom:1px solid var(--line)}
+#f h3::before,.card h3::before{content:"";flex:none;width:4px;height:15px;border-radius:2px;background:var(--accent)}
+.mh{justify-content:flex-start}.mh small{margin-left:auto}
+.count{margin-left:2px;min-width:22px;line-height:20px;font-family:var(--head);font-weight:700}
+
+/* năm rà soát */
+.yearbar{align-items:center;gap:18px;padding:10px 16px;margin:0 0 12px;border-radius:12px;border:1px solid color-mix(in srgb,var(--accent) 28%,var(--line));border-left:4px solid var(--accent);background:linear-gradient(100deg,color-mix(in srgb,var(--accent) 11%,var(--card)),var(--card) 75%)}
+.yearbar .fld{width:128px}
+.yearbar input{height:40px;font:800 18px var(--head);text-align:center;color:var(--accent)}
+.yearbar p{font-size:12px;line-height:1.55}
+.renew{border:1px solid color-mix(in srgb,var(--warn-ink) 25%,transparent);border-radius:10px;padding:9px 12px;line-height:1.5}
+
+/* thành viên gia đình */
+.mem{background:var(--soft);border-radius:12px;box-shadow:0 1px 2px rgba(16,32,56,.04)}
+.mem:hover{box-shadow:0 3px 10px rgba(16,32,56,.08)}
+.mem-av{font-family:var(--head);box-shadow:0 2px 6px rgba(16,32,56,.2)}
+.mem-add{border-radius:12px;padding:10px}
+
+/* bảng */
+.scroll{border-radius:12px}
+div.scroll:not(.card){border:1px solid var(--line)}
+table{border-collapse:separate;border-spacing:0}
+td,th{padding:10px 12px;border-bottom:1px solid var(--line)}
+th{background:var(--soft);color:var(--muted);font-size:12px;font-weight:600}
+tbody tr:last-child td,#areas tr:last-child td{border-bottom:0}
+tbody tr:hover td{background:var(--soft)}
+td small{color:var(--muted)}
+thead th:last-child,th:last-child{background:var(--soft)}
+td:last-child{background:var(--card)}tbody tr:hover td:last-child{background:var(--soft)}
+.pill{border:0;padding:3px 10px;font-size:11.5px;background:color-mix(in srgb,currentColor 13%,transparent)}
+
+/* thống kê, bộ lọc */
+#stats{grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:14px}
+#stats .card{position:relative;overflow:hidden;padding:14px 16px 14px 20px;font-size:12px;font-weight:600;color:var(--muted)}
+#stats .card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--accent)}
+#stats .card:nth-child(2)::before{background:#0e9aa7}#stats .card:nth-child(3)::before{background:#d9363e}
+#stats .card:nth-child(4)::before{background:#d89614}#stats .card:nth-child(5)::before{background:#23873a}
+#stats h2{margin:4px 0 0;font:800 24px/1.2 var(--head);letter-spacing:-.02em;color:var(--ink)}
+#filter{padding:12px 14px;margin-bottom:14px;align-items:center}
+#q{padding-left:34px;background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%238a97a8' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='7' cy='7' r='5.2'/%3E%3Cpath d='m11 11 3.5 3.5'/%3E%3C/svg%3E") no-repeat 11px center}
+@media (min-width:861px){#filter{grid-template-columns:minmax(200px,1.7fr) repeat(3,minmax(130px,1fr)) auto}}
+#pick{border-radius:10px}
+@media (max-width:560px){main{padding:12px 10px 36px}.card{padding:14px}header{padding:8px 14px}h1{font-size:12.5px}}
 </style>
 </head>
 <body class="auth">
@@ -214,23 +342,31 @@ body.busy #authView button{opacity:1}
 <form id="f" class="split">
 <div class="card">
 <h2 class="title">Phiếu thông tin hộ dân</h2>
+<div class="yearbar"><label class="fld hl req"><span>Năm rà soát</span><input name="nam_ra_soat" type="number" min="2000" max="2100" required></label><p>Mỗi năm rà soát là một hồ sơ riêng. Hộ đã có từ năm trước: bấm “Rà soát lại” ở danh sách để chép sang năm mới, hệ thống tự cấp mã hộ mới.</p></div>
+<p id="renewNote" class="renew" hidden></p>
 <p class="note-req">Ô có dấu <b>*</b> màu đỏ là bắt buộc nhập.</p>
 <h3>Chủ hộ và nơi ở</h3>
 <div class="cols">
 <div class="fld wide hl req"><span>Địa chỉ</span><div class="addr"><input name="dia_chi" aria-label="Địa chỉ" required placeholder="Số nhà, tên đường (vd: 12 Đinh Công Tráng)"><select id="sfx" aria-label="Quận/huyện, tỉnh/thành" hidden></select><button type="button" id="find">Tìm vị trí</button></div></div>
 <label class="fld hl req"><span>Tên chủ hộ</span><input name="ten_chu_ho" required></label>
+<label class="fld hl req"><span>Năm sinh</span><input name="nam_sinh" required data-birth inputmode="numeric" maxlength="10" autocomplete="off" placeholder="dd/mm/yyyy hoặc yyyy" title="Nhập ngày/tháng/năm (dd/mm/yyyy) hoặc chỉ năm (yyyy)"></label>
+<label class="fld hl"><span>Tuổi</span><input class="age" name="tuoi" readonly tabindex="-1" placeholder="Tự tính"></label>
+<label class="fld hl"><span>Hiện tại</span><select name="hien_tai" class="hien"></select></label>
 <label class="fld hl"><span>Mã hộ</span><input name="ma_ho" placeholder="Tự động" readonly></label>
 <label class="fld hl req"><span>Số điện thoại</span><input name="sdt" type="tel" placeholder="Nhập số điện thoại" required></label>
 <label class="fld hl req"><span>Khu vực</span><select name="khu_vuc" required></select></label>
 <div class="fld hl req"><span>Cư trú</span><div class="seg"><label><input type="radio" name="cu_tru" value="Thường trú" checked> Thường trú</label><label><input type="radio" name="cu_tru" value="Tạm trú"> Tạm trú</label></div></div>
 </div>
+<h3 class="mh"><span>Thành viên gia đình <b class="count" id="memCount">0</b></span><small>Năm sinh nhập dd/mm/yyyy hoặc chỉ yyyy. Tuổi tự tính.</small></h3>
+<div id="mems"></div>
+<button type="button" id="addMem" class="mem-add">+ Thêm thành viên</button>
+<datalist id="qhList"><option value="Vợ"><option value="Chồng"><option value="Con"><option value="Cha"><option value="Mẹ"><option value="Anh/Chị/Em"><option value="Cháu"><option value="Ông/Bà"><option value="Khác"></datalist>
 <h3>Rà soát và hỗ trợ</h3>
 <div class="cols">
 <label class="fld hl req"><span>Đối tượng</span><select name="doi_tuong" required></select></label>
 <label class="fld hl req"><span>Đối tượng khác</span><input name="doi_tuong_khac" placeholder="Ghi rõ" hidden></label>
 <label class="fld hl req"><span>Trạng thái</span><select name="trang_thai" required></select></label>
 <label class="fld hl"><span>Kinh phí (đồng)</span><input name="kinh_phi" type="number" min="0" placeholder="0"></label>
-<label class="fld hl req"><span>Năm rà soát</span><input name="nam_ra_soat" type="number" min="2000" max="2100" required></label>
 <label class="fld two hl req"><span>Nhu cầu</span><textarea name="nhu_cau" rows="1" required></textarea></label>
 <label class="fld two hl"><span>Tệp đính kèm (tối đa 10 MB mỗi tệp)</span><input name="files" type="file" multiple></label>
 </div>
@@ -246,7 +382,7 @@ body.busy #authView button{opacity:1}
 </form>
 <div class="card">
 <div class="bar"><h2 class="title">Danh sách hộ dân</h2><span><button id="tpl" class="ghost">Tải file mẫu</button> <label class="ghost file">Nhập từ Excel<input id="imp" type="file" accept=".xlsx,.xls"></label></span></div>
-<div class="scroll"><table><thead><tr><th>Mã</th><th>Chủ hộ</th><th>Khu vực</th><th>Đối tượng</th><th>Kinh phí</th><th>Trạng thái</th><th>Tệp</th><th>Thao tác</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="scroll"><table><thead><tr><th>Mã</th><th>Năm</th><th>Chủ hộ</th><th>Khu vực</th><th>Đối tượng</th><th>Kinh phí</th><th>Trạng thái</th><th>Tệp</th><th>Thao tác</th></tr></thead><tbody id="rows"></tbody></table></div>
 </div>
 </section>
 
@@ -289,8 +425,9 @@ const $ = id => document.getElementById(id);
 const f = $('f');
 const ST = ['Chưa hỗ trợ','Đang thực hiện','Đã hỗ trợ'];
 const DT = ['Nghèo','Cận nghèo','Đặc biệt khó khăn','Khác'];
-const H = ['Mã hộ','Tên chủ hộ','Cư trú','Khu vực','Địa chỉ','Số điện thoại','Đối tượng','Đối tượng khác','Nhu cầu','Kinh phí','Trạng thái','Năm rà soát','Tọa độ'];
-const K = ['ma_ho','ten_chu_ho','cu_tru','khu_vuc','dia_chi','sdt','doi_tuong','doi_tuong_khac','nhu_cau','kinh_phi','trang_thai','nam_ra_soat','toa_do'];
+const HT = ['Không còn ở địa phương','Bán nhà','Chết'];
+const H = ['Mã hộ','Tên chủ hộ','Năm sinh','Hiện tại','Cư trú','Khu vực','Địa chỉ','Số điện thoại','Đối tượng','Đối tượng khác','Nhu cầu','Kinh phí','Trạng thái','Năm rà soát','Tọa độ'];
+const K = ['ma_ho','ten_chu_ho','nam_sinh','hien_tai','cu_tru','khu_vuc','dia_chi','sdt','doi_tuong','doi_tuong_khac','nhu_cau','kinh_phi','trang_thai','nam_ra_soat','toa_do'];
 let data = [], editId = null, gasUrl = '', uid, me, snapshot, busy, recovering, welcome;
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -317,6 +454,78 @@ f.khu_vuc.innerHTML = Array.from({length:22}, (_, i) => `<option value="${i+1}">
 f.doi_tuong.innerHTML = opts(DT); f.trang_thai.innerHTML = opts(ST);
 $('fs').innerHTML = '<option value="">Mọi trạng thái</option>' + opts(ST);
 f.doi_tuong.onchange = () => { const k = f.doi_tuong.value === 'Khác'; f.doi_tuong_khac.hidden = !k; f.doi_tuong_khac.required = k; };
+
+// ---- Năm sinh, tuổi, hiện tại, thành viên gia đình ----
+// Nhập dd/mm/yyyy (hoặc yyyy-mm-dd) hoặc chỉ yyyy. Có đủ ngày thì tính tuổi theo ngày sinh, chỉ có năm thì lấy năm nay trừ năm sinh.
+function parseBirth(v){
+  v = String(v ?? '').trim();
+  if (!v) return {text:'', age:''};
+  let d, mo, y, m;
+  if (m = v.match(/^(\d{4})$/)) y = +m[1];
+  else if (m = v.match(/^(\d{1,2})[\/\-.\s]+(\d{1,2})[\/\-.\s]+(\d{4})$/)) { d = +m[1]; mo = +m[2]; y = +m[3]; }
+  else if (m = v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/)) { y = +m[1]; mo = +m[2]; d = +m[3]; }
+  else return null;
+  const now = new Date(), cy = now.getFullYear();
+  if (y < 1900 || y > cy) return null;
+  let age = cy - y, text = String(y);
+  if (d !== undefined) {
+    const dt = new Date(y, mo - 1, d);
+    if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d || dt > now) return null;
+    if (now.getMonth() < mo - 1 || (now.getMonth() === mo - 1 && now.getDate() < d)) age--;
+    text = `${String(d).padStart(2, '0')}/${String(mo).padStart(2, '0')}/${y}`;
+  }
+  return {text, age};
+}
+const ageText = v => { const a = parseBirth(v)?.age; return a === '' || a == null ? '' : a + ' tuổi'; };
+const initial = n => (String(n).trim().split(/\s+/).pop() || '?')[0].toUpperCase();
+
+f.hien_tai.innerHTML = '<option value=""></option>' + opts(HT);
+f.nam_ra_soat.defaultValue = f.nam_ra_soat.value = new Date().getFullYear();
+const memHTML = (m = {}) => `<div class="mem" data-h="${HT.indexOf(m.hien_tai)}">
+<span class="mem-av" aria-hidden="true">${esc(initial(m.ten || '?'))}</span>
+<label class="fld req m-ten"><span>Họ tên</span><input data-f="ten" required value="${esc(m.ten)}" placeholder="Họ và tên"></label>
+<label class="fld m-qh"><span>Quan hệ với chủ hộ</span><input data-f="quan_he" list="qhList" value="${esc(m.quan_he)}" placeholder="Chọn hoặc nhập"></label>
+<label class="fld req m-ns"><span>Năm sinh</span><input data-f="nam_sinh" required data-birth inputmode="numeric" maxlength="10" autocomplete="off" value="${esc(m.nam_sinh)}" placeholder="dd/mm/yyyy" title="Nhập dd/mm/yyyy hoặc chỉ yyyy"></label>
+<label class="fld m-tuoi"><span>Tuổi</span><input class="age" readonly tabindex="-1"></label>
+<label class="fld m-ht"><span>Hiện tại</span><select data-f="hien_tai" class="hien"><option value=""></option>${HT.map(v => `<option${v === m.hien_tai ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
+<button type="button" class="mem-del" aria-label="Xóa thành viên" title="Xóa thành viên">×</button></div>`;
+const memCount = () => $('memCount').textContent = $('mems').children.length;
+const loadMembers = list => { $('mems').innerHTML = (list || []).map(memHTML).join(''); memCount(); syncAll(); };
+function syncField(t, final){
+  if (t.matches('[data-birth]')) {
+    const b = parseBirth(t.value);
+    (t.closest('.mem') || f).querySelector('.age').value = b ? b.age : '';
+    if (final && b && b.text) t.value = b.text;
+    t.classList.toggle('bad', !!final && !b);
+  }
+  if (t.matches('select.hien')) {
+    t.classList.toggle('set', !!t.value);
+    const m = t.closest('.mem'); if (m) m.dataset.h = HT.indexOf(t.value);
+  }
+  if (t.matches('[data-f="ten"]')) t.closest('.mem').querySelector('.mem-av').textContent = initial(t.value);
+}
+const syncAll = () => f.querySelectorAll('[data-birth],select.hien,[data-f="ten"]').forEach(t => syncField(t, true));
+f.addEventListener('input', e => syncField(e.target));
+f.addEventListener('change', e => syncField(e.target, true));
+$('addMem').onclick = () => {
+  $('mems').insertAdjacentHTML('beforeend', memHTML()); memCount();
+  $('mems').lastElementChild.querySelector('[data-f="ten"]').focus();
+};
+$('mems').onclick = e => {
+  const b = e.target.closest('.mem-del'); if (!b) return;
+  const row = b.closest('.mem');
+  if (b.classList.contains('arm') || !row.querySelector('[data-f="ten"]').value.trim()) { row.remove(); return memCount(); }
+  b.classList.add('arm'); b.textContent = 'Xóa?';
+  setTimeout(() => { b.classList.remove('arm'); b.textContent = '×'; }, 2500);
+};
+function collectMembers(){
+  return [...$('mems').children].map(el => {
+    const g = k => el.querySelector(`[data-f="${k}"]`).value.trim(), b = parseBirth(g('nam_sinh'));
+    if (!b) { el.querySelector('[data-f="nam_sinh"]').focus(); throw new Error(`Năm sinh của thành viên “${g('ten')}” chưa đúng. Nhập dd/mm/yyyy hoặc yyyy.`); }
+    return {ten: g('ten'), quan_he: g('quan_he'), nam_sinh: b.text, hien_tai: g('hien_tai')};
+  });
+}
+
 
 // ---- Màn hình đăng nhập: vòng tiến trình, hiện/ẩn mật khẩu, hiệu ứng thành công ----
 const lgStage = $('lgStage'), lgBar = lgStage.querySelector('.lg-bar'), lgKnob = lgStage.querySelector('.lg-knob');
@@ -413,7 +622,7 @@ async function load(){
 }
 const filtered = () => data.filter(r =>
   (!$('fk').value || r.khu_vuc == $('fk').value) && (!$('fy').value || r.nam_ra_soat == $('fy').value) && (!$('fs').value || r.trang_thai === $('fs').value) &&
-  [...K.map(k => r[k]), 'khu vực ' + r.khu_vuc].join(' ').toLowerCase().includes($('q').value.trim().toLowerCase()));
+  [...K.map(k => r[k]), 'khu vực ' + r.khu_vuc, ...(r.thanh_vien || []).map(m => m.ten)].join(' ').toLowerCase().includes($('q').value.trim().toLowerCase()));
 function render(){
   const l = filtered(), sum = a => a.reduce((s, r) => s + Number(r.kinh_phi), 0);
   $('stats').innerHTML = [['Tổng số hộ', l.length], ['Tổng kinh phí', money(sum(l))], ...ST.map(s => [s, l.filter(r => r.trang_thai === s).length])]
@@ -422,7 +631,7 @@ function render(){
     const a = l.filter(r => r.khu_vuc === k);
     return `<tr><td>Khu vực ${k}</td><td>${a.length}</td><td>${a.filter(r => r.trang_thai === ST[0]).length}</td><td>${money(sum(a))}</td></tr>`;
   }).join('');
-  $('rows').innerHTML = l.map(r => `<tr><td>${esc(r.ma_ho)}</td><td>${esc(r.ten_chu_ho)}<br><small>${esc(r.cu_tru)}</small></td><td>${r.khu_vuc}</td><td>${esc(r.doi_tuong === 'Khác' ? r.doi_tuong_khac || 'Khác' : r.doi_tuong)}</td><td>${money(r.kinh_phi)}</td><td><span class="pill s${ST.indexOf(r.trang_thai)}">${esc(r.trang_thai)}</span></td><td>${r.tep.map(t => `<button class="link" data-get="${esc(t.id)}" data-name="${esc(t.name)}">${esc(t.name)}</button>`).join('<br>')}</td><td><button class="ghost" data-edit="${r.id}">Sửa</button> <button class="ghost del" data-del="${r.id}">Xóa</button></td></tr>`).join('') || '<tr><td colspan="8">Chưa có dữ liệu phù hợp.</td></tr>';
+  $('rows').innerHTML = l.map(r => `<tr><td>${esc(r.ma_ho)}</td><td>${esc(r.nam_ra_soat)}</td><td>${esc(r.ten_chu_ho)}<br><small>${esc([r.cu_tru, ageText(r.nam_sinh), (r.thanh_vien || []).length ? r.thanh_vien.length + ' thành viên' : ''].filter(Boolean).join(' · '))}</small>${r.hien_tai ? `<br><span class="pill ${r.hien_tai === 'Chết' ? 's0' : 's1'}">${esc(r.hien_tai)}</span>` : ''}</td><td>${r.khu_vuc}</td><td>${esc(r.doi_tuong === 'Khác' ? r.doi_tuong_khac || 'Khác' : r.doi_tuong)}</td><td>${money(r.kinh_phi)}</td><td><span class="pill s${ST.indexOf(r.trang_thai)}">${esc(r.trang_thai)}</span></td><td>${r.tep.map(t => `<button class="link" data-get="${esc(t.id)}" data-name="${esc(t.name)}">${esc(t.name)}</button>`).join('<br>')}</td><td><button class="ghost" data-edit="${r.id}">Sửa</button> <button class="ghost" data-renew="${r.id}" title="Chép hộ này sang năm rà soát mới">Rà soát lại</button> <button class="ghost del" data-del="${r.id}">Xóa</button></td></tr>`).join('') || '<tr><td colspan="9">Chưa có dữ liệu phù hợp.</td></tr>';
 
 }
 ['q','fk','fy','fs'].forEach(i => $(i).oninput = render);
@@ -459,22 +668,30 @@ const update = async (id, row) => ok(await sb.from('ho_so').update(row).eq('id',
 const setMode = id => { editId = id; $('add').disabled = !!id; $('upd').disabled = !id; };
 f.addEventListener('invalid', e => { const t = e.target; t.setCustomValidity(t.type === 'checkbox' ? 'Cần xác nhận hộ dân đã đồng ý.' : 'Vui lòng nhập thông tin này.'); }, true);
 ['input','change'].forEach(ev => f.addEventListener(ev, e => e.target.setCustomValidity && e.target.setCustomValidity('')));
-f.onreset = () => { const k = $('sfx').value; setTimeout(() => { $('sfx').value = k; hint(); }); seq++; setTimeout(drawPoint); note('Bấm “Tìm vị trí”, hoặc bấm lên bản đồ để chọn điểm.'); setMode(null); $('old').innerHTML = ''; f.doi_tuong_khac.hidden = true; f.doi_tuong_khac.required = false; };
+f.onreset = () => { const k = $('sfx').value; setTimeout(() => { $('sfx').value = k; hint(); }); seq++; setTimeout(drawPoint); note('Bấm “Tìm vị trí”, hoặc bấm lên bản đồ để chọn điểm.'); setMode(null); $('old').innerHTML = ''; f.doi_tuong_khac.hidden = true; f.doi_tuong_khac.required = false; $('mems').innerHTML = ''; memCount(); setTimeout(syncAll); $('renewNote').hidden = true; };
 f.onsubmit = e => { e.preventDefault(); const sua = !!editId; run(sua ? 'Đang cập nhật…' : 'Đang lưu…', async () => {
   fixAddr();
+  const nb = parseBirth(f.nam_sinh.value);
+  if (!nb) { f.nam_sinh.focus(); throw new Error('Năm sinh chủ hộ chưa đúng. Nhập dd/mm/yyyy hoặc yyyy.'); }
+  const members = collectMembers();
+  const yr = Number(f.nam_ra_soat.value), norm = v => String(v).replace(/\s+/g, ' ').trim().toLowerCase();
+  const dup = data.find(x => x.id !== editId && Number(x.nam_ra_soat) === yr && norm(x.ten_chu_ho) === norm(f.ten_chu_ho.value) && norm(x.dia_chi) === norm(f.dia_chi.value));
+  if (dup) throw new Error(`Hộ này đã có trong năm ${yr} (mã ${dup.ma_ho}). Dùng nút Sửa nếu muốn chỉnh.`);
   const files = [...f.files.files];
   const have = editId ? (data.find(x => x.id === editId)?.tep.length || 0) : 0;
   if (files.some(x => x.size > 10485760)) throw new Error('Có tệp lớn hơn 10 MB.');
   if (files.length && !gasUrl) throw new Error('Admin chưa cài đặt Google Drive nên chưa đính kèm được tệp.');
   const row = Object.fromEntries(K.filter(k => k !== 'ma_ho').map(k => [k, f.elements[k].value.trim()]));
-  row.kinh_phi = Number(row.kinh_phi);
+  row.kinh_phi = Number(row.kinh_phi); row.nam_sinh = nb.text; row.thanh_vien = members;
   let r = editId ? await update(editId, row) : ok(await sb.from('ho_so').insert(row).select().single());
   setMode(r.id);
   for (const file of files) {
     const out = await gas('upload', {name: r.ma_ho + '_' + file.name, type: file.type, b64: await b64(file)});
     r = await update(r.id, {tep: [...r.tep, out.file]});
   }
-  f.reset(); await load(); await autoSync((sua ? 'Đã cập nhật hộ ' : 'Đã lưu hộ ') + r.ma_ho + '.');
+  f.reset(); await load();
+  if ($('fy').value && [...$('fy').options].some(o => o.value == r.nam_ra_soat)) { $('fy').value = r.nam_ra_soat; render(); } // đang lọc theo năm thì chuyển sang năm vừa lưu
+  await autoSync((sua ? 'Đã cập nhật hộ ' : 'Đã lưu hộ ') + r.ma_ho + (sua ? '.' : ` (năm ${r.nam_ra_soat}).`));
 }); };
 const oldFiles = r => $('old').innerHTML = r.tep.map((t, i) => `<p>${esc(t.name)} <button type="button" data-rm="${i}">Xóa tệp</button></p>`).join('');
 $('old').onclick = e => {
@@ -496,7 +713,7 @@ async function removeRecord(r){
   ok(await sb.from('ho_so').delete().eq('id', r.id));
 }
 $('rows').onclick = e => {
-  const {edit, del, get, name} = e.target.dataset;
+  const {edit, del, get, name, renew} = e.target.dataset;
   if (get) run('Đang tải tệp…', async () => {
     const out = await gas('get', {id: get});
     const a = document.createElement('a');
@@ -507,7 +724,16 @@ $('rows').onclick = e => {
     const r = data.find(x => x.id === edit);
     f.reset(); setMode(edit);
     K.forEach(k => f.elements[k].value = r[k] ?? '');
-    f.doi_tuong.onchange(); drawPoint(); oldFiles(r); f.scrollIntoView();
+    f.doi_tuong.onchange(); loadMembers(r.thanh_vien); drawPoint(); oldFiles(r); f.scrollIntoView();
+  }
+  if (renew) {
+    const r = data.find(x => x.id === renew), y = Math.max(new Date().getFullYear(), Number(r.nam_ra_soat) + 1);
+    f.reset(); setMode(null);
+    K.forEach(k => f.elements[k].value = r[k] ?? '');
+    f.ma_ho.value = ''; f.nam_ra_soat.value = y; f.trang_thai.value = ST[0]; f.kinh_phi.value = ''; // năm mới: chưa hỗ trợ, chưa có kinh phí, không chép tệp
+    f.doi_tuong.onchange(); loadMembers(r.thanh_vien); drawPoint(); $('old').innerHTML = '';
+    $('renewNote').textContent = `Đang rà soát lại hộ ${r.ma_ho} (năm ${r.nam_ra_soat}). Kiểm tra lại thông tin, chọn năm rà soát rồi bấm “Lưu hộ” để tạo hồ sơ mới. Tệp đính kèm, kinh phí và trạng thái không chép sang.`;
+    $('renewNote').hidden = false; f.scrollIntoView();
   }
   if (del) {
     if (e.target.textContent === 'Xóa') return e.target.textContent = 'Xác nhận xóa';
@@ -515,17 +741,14 @@ $('rows').onclick = e => {
   }
 };
 
-// Nền bản đồ: OpenStreetMap; nếu lỗi hoặc sau 4 giây chưa tải được thì chuyển sang Esri
+// Nền bản đồ: mặc định Esri đường phố (không cần khóa API). Có nút chọn thêm vệ tinh hoặc OpenStreetMap.
 function addTiles(m){
+  const esri = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
+  const street = L.tileLayer(esri + 'World_Street_Map/MapServer/tile/{z}/{y}/{x}', {maxZoom:19, attribution:'Tiles © Esri'});
+  const sat = L.tileLayer(esri + 'World_Imagery/MapServer/tile/{z}/{y}/{x}', {maxZoom:19, attribution:'Tiles © Esri'});
   const osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'© OpenStreetMap', referrerPolicy:'strict-origin-when-cross-origin'});
-  let loaded = false, swapped = false;
-  const swap = () => {
-    if (loaded || swapped) return;
-    swapped = true; m.removeLayer(osm);
-    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {maxZoom:19, attribution:'Tiles © Esri'}).addTo(m);
-  };
-  osm.once('tileload', () => loaded = true).on('tileerror', swap).addTo(m);
-  setTimeout(swap, 4000);
+  street.addTo(m);
+  L.control.layers({'Đường phố': street, 'Vệ tinh': sat, 'OpenStreetMap': osm}, null, {position:'topright'}).addTo(m);
 }
 
 // ---- Tìm vị trí theo địa chỉ (OpenStreetMap Nominatim) ----
@@ -628,11 +851,15 @@ f.dia_chi.oninput = () => { if (point()) note('Địa chỉ đã đổi. Bấm �
 f.toa_do.onchange = drawPoint;
 
 function workbook(list, link){
-  const n = Math.max(0, ...list.map(r => r.tep.length));
-  const ws = XLSX.utils.aoa_to_sheet([[...H, ...Array.from({length:n}, (_, i) => 'File đính kèm ' + (i+1))],
-    ...list.map(r => [...K.map(k => k === 'khu_vuc' ? 'Khu vực ' + r[k] : k === 'kinh_phi' ? Number(r[k]) : r[k] ?? ''), ...r.tep.map(t => t.name)])]);
-  list.forEach((r, i) => r.tep.forEach((t, j) => ws[XLSX.utils.encode_cell({r: i+1, c: H.length+j})].l = {Target: link(t)}));
-  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Ho so'); return wb;
+  const n = Math.max(0, ...list.map(r => r.tep.length)), W = H.length + 1; // thêm cột Tuổi sau Năm sinh
+  const cell = (r, k) => k === 'khu_vuc' ? 'Khu vực ' + r[k] : k === 'kinh_phi' ? Number(r[k]) : r[k] ?? '';
+  const age = v => parseBirth(v)?.age ?? '';
+  const ws = XLSX.utils.aoa_to_sheet([[...H.flatMap(h => h === 'Năm sinh' ? [h, 'Tuổi'] : [h]), ...Array.from({length:n}, (_, i) => 'File đính kèm ' + (i+1))],
+    ...list.map(r => [...K.flatMap(k => k === 'nam_sinh' ? [cell(r, k), age(r[k])] : [cell(r, k)]), ...r.tep.map(t => t.name)])]);
+  list.forEach((r, i) => r.tep.forEach((t, j) => ws[XLSX.utils.encode_cell({r: i+1, c: W+j})].l = {Target: link(t)}));
+  const wm = XLSX.utils.aoa_to_sheet([['Mã hộ','Tên chủ hộ','Họ tên thành viên','Quan hệ với chủ hộ','Năm sinh','Tuổi','Hiện tại'],
+    ...list.flatMap(r => (r.thanh_vien || []).map(m => [r.ma_ho, r.ten_chu_ho, m.ten, m.quan_he, m.nam_sinh, age(m.nam_sinh), m.hien_tai]))]);
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Ho so'); XLSX.utils.book_append_sheet(wb, wm, 'Thanh vien'); return wb;
 }
 $('export').onclick = () => XLSX.writeFile(workbook(filtered(), t => t.url), 'an-sinh.xlsx');
 $('tpl').onclick = () => XLSX.writeFile(workbook([], () => ''), 'mau-nhap.xlsx');
@@ -648,6 +875,9 @@ $('imp').onchange = e => run('Đang nhập…', async () => {
       r.khu_vuc = Number(r.khu_vuc.replace(/\D/g, ''));
       r.kinh_phi = Number(r.kinh_phi.replace(/\D/g, ''));
       r.nam_ra_soat = Number(r.nam_ra_soat);
+      if (/^\d{5}$/.test(r.nam_sinh)) { const d = new Date(Math.round((+r.nam_sinh - 25569) * 864e5)); r.nam_sinh = `${d.getUTCDate()}/${d.getUTCMonth() + 1}/${d.getUTCFullYear()}`; } // ô ngày của Excel
+      const nb = parseBirth(r.nam_sinh); if (!nb) throw 0;
+      r.nam_sinh = nb.text; if (!HT.includes(r.hien_tai)) r.hien_tai = '';
       r.dia_chi = withSuffix(r.dia_chi, sfxList[0]);
       r.cu_tru = r.cu_tru || 'Thường trú';
       r.trang_thai = r.trang_thai || ST[0];
