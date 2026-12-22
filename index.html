@@ -1309,9 +1309,71 @@ function resolveUser(email) {
             const m = 0.004; // nới khung ~400 m cho các hộ sát ranh giới
             const vb = `${WARD_BBOX.w - m},${WARD_BBOX.n + m},${WARD_BBOX.e + m},${WARD_BBOX.s - m}`;
             const url = `https://nominatim.openstreetmap.org/search?format=json&limit=8&countrycodes=vn&accept-language=vi&viewbox=${vb}${bounded ? '&bounded=1' : ''}&q=${encodeURIComponent(q)}`;
-            const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
-            if (!res.ok) throw new Error(`HTTP ${res.status}`);
-            return await res.json();
+            return fetchGeoJson(url);
+        }
+
+        // Dịch vụ dự phòng (Photon, cùng dữ liệu OpenStreetMap) khi Nominatim bị chặn hoặc không kết nối được
+        let nominatimDown = false;
+
+        async function fetchGeoJson(url) {
+            const ctrl = new AbortController();
+            const timer = setTimeout(() => ctrl.abort(), 8000);
+            try {
+                const res = await fetch(url, { headers: { 'Accept': 'application/json' }, signal: ctrl.signal, referrerPolicy: 'strict-origin-when-cross-origin' });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                return await res.json();
+            } finally {
+                clearTimeout(timer);
+            }
+        }
+
+        // Tách tên đường: bỏ số nhà, hẻm... ("65E hẻm 8 Mậu Thân" -> "Mậu Thân")
+        function streetName(raw) {
+            const parts = raw.split(',').map(x => x.trim()).filter(Boolean);
+            const part = parts.find(x => !/^(hẻm|hem|kiệt|ngõ|ngách|hxh)(\s|$)/i.test(x) && !/^\d[\w\/\-]*$/.test(x)) || parts[0] || '';
+            const words = part.split(/\s+/);
+            while (words.length > 1 && (/\d/.test(words[0]) || /^(số|so|ps|hẻm|hem|kiệt|ngõ|ngách|hxh|đường|đ\.)$/i.test(words[0]))) words.shift();
+            return words.join(' ');
+        }
+
+        // So khớp không dấu; coi "30 Tháng 4" và "30/4" là một
+        function plainText(t) {
+            return String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase()
+                .replace(/(\d+)\s*thang\s*(\d+)/g, '$1/$2');
+        }
+
+        async function photonSearch(raw, bounded) {
+            const street = streetName(raw);
+            const q = street.replace(/^(\d+)\/(\d+)$/, '$1 Tháng $2');
+            const m = 0.004;
+            let url = `https://photon.komoot.io/api/?limit=15&lang=default&lat=${CENTER_LAT}&lon=${CENTER_LNG}&q=${encodeURIComponent(q)}`;
+            if (bounded) url += `&bbox=${WARD_BBOX.w - m},${WARD_BBOX.s - m},${WARD_BBOX.e + m},${WARD_BBOX.n + m}`;
+            const data = await fetchGeoJson(url);
+            const seen = new Set();
+            const want = plainText(street);
+            return (data.features || []).map(f => {
+                const p = f.properties || {};
+                const names = Array.from(new Set([p.name, p.street, p.district, p.city, p.state].filter(Boolean)));
+                return { lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0], display_name: names.join(', '),
+                         key: plainText(`${p.name || ''} | ${p.street || ''}`), country: p.countrycode };
+            }).filter(r => {
+                // Bỏ kết quả sai tên đường để không ghim nhầm
+                if (r.country !== 'VN' || !r.key.includes(want) || seen.has(r.display_name)) return false;
+                seen.add(r.display_name);
+                return true;
+            }).slice(0, 8);
+        }
+
+        async function geoSearch(query, bounded, raw) {
+            if (!nominatimDown) {
+                try {
+                    return await nominatimSearch(query, bounded);
+                } catch (err) {
+                    console.warn('Nominatim lỗi, chuyển sang Photon:', err);
+                    nominatimDown = true;
+                }
+            }
+            return photonSearch(raw, bounded);
         }
 
         function renderGeoSuggestions() {
@@ -1356,9 +1418,10 @@ function resolveUser(email) {
                     statusEl.textContent = `Đang tìm (${i + 1}/${queries.length}): ${queries[i]}`;
                     statusEl.className = 'text-[11px] text-sky-700 mt-1';
                     if (i > 0) await sleep(1100); // Nominatim giới hạn 1 yêu cầu/giây
-                    const data = await nominatimSearch(queries[i], true);
+                    const data = await geoSearch(queries[i], true, rawAddress);
                     found = data.map(d => ({ lat: parseFloat(d.lat), lon: parseFloat(d.lon), display_name: d.display_name }))
                                 .map(d => ({ ...d, inside: pointInWard(d.lat, d.lon) }));
+                    if (nominatimDown) break; // Photon chỉ tìm theo tên đường, không cần thử biến thể khác
                 }
                 if (found.length) {
                     // ưu tiên kết quả nằm trong ranh giới
@@ -1369,7 +1432,7 @@ function resolveUser(email) {
                 } else {
                     // Bước 2: không thấy trong phường -> tìm rộng hơn nhưng KHÔNG tự ghim
                     await sleep(1100);
-                    const data = await nominatimSearch(queries[queries.length - 1], false);
+                    const data = await geoSearch(queries[queries.length - 1], false, rawAddress);
                     lastGeoResults = data.map(d => ({ lat: parseFloat(d.lat), lon: parseFloat(d.lon), display_name: d.display_name }))
                                          .map(d => ({ ...d, inside: pointInWard(d.lat, d.lon) }));
                     if (lastGeoResults.length) {
@@ -1387,7 +1450,8 @@ function resolveUser(email) {
                     }
                 }
             } catch (err) {
-                statusEl.textContent = `Lỗi kết nối tìm địa chỉ (${err.message || 'mạng'}). Hãy chọn ghim trên bản đồ nhỏ.`;
+                nominatimDown = false; // lần bấm sau thử lại từ đầu
+                statusEl.textContent = `Không kết nối được cả 2 dịch vụ tìm địa chỉ (${err.message || 'mạng'}). Kiểm tra mạng hoặc tiện ích chặn quảng cáo, hoặc bấm/kéo ghim trên bản đồ nhỏ.`;
                 statusEl.className = 'text-[11px] text-rose-600 mt-1';
             } finally {
                 btn.disabled = false; btn.textContent = 'Tìm vị trí';
