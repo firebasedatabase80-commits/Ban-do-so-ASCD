@@ -638,7 +638,6 @@
                             </button>
 <button type="button" onclick="openGoogleMaps()" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold whitespace-nowrap">Xem Google Maps</button>
                         </div>
-                        <iframe id="gmapFrame" title="Google Maps" class="hidden w-full mt-2 rounded-lg border border-slate-300" style="height:320px" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
                         <div id="geocodeStatus" class="text-[11px] text-slate-500 mt-1"></div>
                         <div id="geocodeSuggestions" class="hidden mt-1 border border-slate-200 rounded-lg divide-y max-h-28 overflow-y-auto bg-slate-50"></div>
                     </div>
@@ -743,6 +742,11 @@
                                 Về trung tâm
                             </button>
                         </div>
+                        <div class="flex gap-2 mb-2">
+                            <button type="button" id="tabGoogle" onclick="showPanel('google')" class="hidden px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold">Google Maps (xem)</button>
+                            <button type="button" id="tabPin" onclick="showPanel('pin')" class="hidden px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold">Ghim tọa độ (lưu)</button>
+                        </div>
+                        <iframe id="gmapFrame" title="Google Maps" class="hidden w-full rounded-lg border border-slate-300" style="height:340px" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
                         <div id="miniMap" class="border border-slate-300 shadow-sm"></div>
                     </div>
                     <div class="text-[11px] text-slate-600 bg-white p-3 rounded-xl border border-slate-200 space-y-1">
@@ -1382,6 +1386,20 @@ function resolveUser(email) {
 
         function addrKey(t) { return plainText(t).replace(/\b(duong|so) /g, '').replace(/\s+/g, ' ').trim(); }
 
+        // Ghim còn nằm đúng điểm giữa đường (chưa kéo tới nhà) thì không tính là vị trí đã lưu
+        let streetMids = null;
+        function isStreetMid(lat, lng) {
+            if (!streetMids) {
+                const groups = {};
+                LOCAL_MAP.r.forEach(([name, , line]) => { if (name) (groups[addrKey(name)] ||= []).push(...line); });
+                streetMids = Object.values(groups).map(pts => {
+                    const a = pts.reduce((s, p) => s + p[0], 0) / pts.length, b = pts.reduce((s, p) => s + p[1], 0) / pts.length;
+                    return pts.reduce((x, p) => Math.hypot(p[0] - a, p[1] - b) < Math.hypot(x[0] - a, x[1] - b) ? p : x);
+                });
+            }
+            return streetMids.some(p => Math.abs(p[0] - lat) < 0.000002 && Math.abs(p[1] - lng) < 0.000002);
+        }
+
         function localSearch(raw) {
             const tail = /\s+((p\.?|phuong|quan|q\.?|tp\.?|thanh pho)\s*)?(ninh kieu|can tho)$/;
             const trim = k => { while (tail.test(k)) k = k.replace(tail, ''); return k; };
@@ -1390,6 +1408,7 @@ function resolveUser(email) {
             // Ưu tiên vị trí các hộ đã ghim trong phần mềm (bỏ ghim mặc định ở tâm phường)
             const saved = (typeof records !== 'undefined' ? records : []).filter(r => r.lat && r.lng && r.dia_chi
                 && Math.hypot(r.lat - CENTER_LAT, r.lng - CENTER_LNG) > 0.00002
+                && !isStreetMid(r.lat, r.lng)
                 && trim(addrKey(String(r.dia_chi).split(',')[0])) === parts[0]);
             if (saved.length) return { exact: true, list: [{ lat: Number(saved[0].lat), lon: Number(saved[0].lng), display_name: `${saved[0].dia_chi} (vị trí đã lưu)` }] };
             const houses = LOCAL_MAP.n.filter(([num, street]) => {
@@ -1624,13 +1643,32 @@ function resolveUser(email) {
 
         function showGoogleFrame(raw) {
             const f = document.getElementById('gmapFrame');
-            if (!GOOGLE_EMBED_KEY || !raw) { f.classList.add('hidden'); f.removeAttribute('src'); return; }
+            const has = Boolean(GOOGLE_EMBED_KEY && raw);
+            ['tabGoogle', 'tabPin'].forEach(id => document.getElementById(id).classList.toggle('hidden', !has));
+            if (!has) { f.removeAttribute('src'); showPanel('pin'); return; }
             let q = raw;
             const plain = plainText(raw);
             if (!plain.includes('ninh kieu')) q += ', Phường Ninh Kiều';
             if (!plain.includes('can tho')) q += ', Cần Thơ';
             f.src = `https://www.google.com/maps/embed/v1/place?key=${encodeURIComponent(GOOGLE_EMBED_KEY)}&language=vi&zoom=18&q=${encodeURIComponent(q)}`;
-            f.classList.remove('hidden');
+            showPanel('google');
+        }
+
+        // Cột phải: khung Google để xem, bản đồ ghim để lấy tọa độ lưu
+        function showPanel(name) {
+            const google = name === 'google';
+            document.getElementById('gmapFrame').classList.toggle('hidden', !google);
+            document.getElementById('miniMap').classList.toggle('hidden', google);
+            [['tabGoogle', google], ['tabPin', !google]].forEach(([id, on]) => {
+                const b = document.getElementById(id);
+                b.classList.toggle('bg-teal-700', on);
+                b.classList.toggle('text-white', on);
+            });
+            if (!google && miniMap) setTimeout(() => {
+                miniMap.invalidateSize();
+                const p = miniMarker.getLatLng();
+                miniMap.setView(p, 18);
+            }, 100);
         }
 
         async function searchAddressLocation() {
