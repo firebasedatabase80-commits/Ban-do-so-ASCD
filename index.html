@@ -139,10 +139,10 @@ L.HeatLayer=(L.Layer?L.Layer:L.Class).extend({initialize:function(t,i){this._lat
         #adminDash button{cursor:pointer}
         #adminDash :focus-visible,#adMapOverlay :focus-visible{outline:2px solid var(--green);outline-offset:1px}
         #adminDash .ad-btn{border:1px solid #cfccc5;background:#fff;border-radius:7px;padding:5px 10px;font-weight:600}
-        #adminDash .ad-stats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-bottom:8px}
-        #adminDash .ad-stat{padding:8px 10px}
-        #adminDash .ad-stat b{display:block;font-size:19px;line-height:1.3}
-        #adminDash .ad-stat small{color:var(--mut);font-size:11px}
+        #adminDash .ad-stats{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:6px;margin-bottom:8px}
+        #adminDash .ad-stat{padding:6px 8px;font-size:12px;min-width:0}
+        #adminDash .ad-stat b{display:block;font-size:17px;line-height:1.3}
+        #adminDash .ad-stat small{display:block;color:var(--mut);font-size:10px;line-height:1.3}
         #adminDash .dot{display:inline-block;width:7px;height:7px;border-radius:9px;margin-right:5px}
         #adminDash .bar{height:4px;background:#e9e7e2;border-radius:9px;margin-top:6px}
         #adminDash .bar i{display:block;height:4px;background:var(--green);border-radius:9px}
@@ -349,7 +349,7 @@ L.HeatLayer=(L.Layer?L.Layer:L.Class).extend({initialize:function(t,i){this._lat
                     <div class="ad-head"><h2>Tổng hợp theo khu vực</h2>
                         <div style="display:flex;gap:6px"><button type="button" id="adKvToggle" class="ad-btn" onclick="adToggleKvRows()"></button><button type="button" class="ad-btn" onclick="exportKvSummaryExcel()">Xuất Excel</button></div>
                     </div>
-                    <div class="scroll"><table class="num"><thead><tr><th>Khu vực</th><th>Số hộ</th><th>Nghèo</th><th>Cận nghèo</th><th>NCT neo đơn</th><th>BHYT</th><th>BHXH</th></tr></thead><tbody id="adKvRows"></tbody></table></div>
+                    <div class="scroll"><table class="num"><thead><tr><th>Khu vực</th><th>Số hộ</th><th>Nghèo</th><th>Cận nghèo</th><th>Thoát nghèo</th><th>Thoát cận</th><th>Khác</th><th>NCT neo đơn</th><th>BHYT</th><th>BHXH</th></tr></thead><tbody id="adKvRows"></tbody></table></div>
                 </section>
             </div>
             <aside class="card ad-side">
@@ -592,7 +592,7 @@ L.HeatLayer=(L.Layer?L.Layer:L.Class).extend({initialize:function(t,i){this._lat
                 <p id="clInfo" class="font-semibold text-slate-800"></p>
                 <input id="clConfirm" type="text" autocomplete="off" oninput="updateCleanup()" placeholder="Gõ XOA để xác nhận" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white" />
                 <div class="flex justify-between gap-2">
-                    <button type="button" onclick="exportExcel()" class="px-3 py-2 rounded-lg border border-slate-300 bg-white">Xuất Excel sao lưu</button>
+                    <button type="button" onclick="exportExcel(true)" class="px-3 py-2 rounded-lg border border-slate-300 bg-white">Xuất Excel sao lưu</button>
                     <button type="button" id="clRun" onclick="runCleanup()" class="px-3 py-2 rounded-lg bg-rose-700 text-white font-semibold disabled:opacity-40">Xóa tệp đính kèm</button>
                 </div>
             </div>
@@ -1974,7 +1974,7 @@ function resolveUser(email) {
             if (!currentUser || currentUser.role !== 'admin') return;
             const kvFilter = document.getElementById('filterKv').value;
             const kvs = Array.from({ length: 22 }, (_, i) => `KV${i + 1}`).filter(k => kvFilter === 'all' || k === kvFilter);
-            const blank = k => ({ kv: k, ho: 0, ngheo: 0, canNgheo: 0, nct: 0, bhyt: 0, bhxh: 0, daHt: 0, giaTri: 0 });
+            const blank = k => ({ kv: k, ho: 0, ngheo: 0, canNgheo: 0, thoatNgheo: 0, thoatCan: 0, khac: 0, nct: 0, bhyt: 0, bhxh: 0, daHt: 0, giaTri: 0 });
             const map = {};
             kvs.forEach(k => { map[k] = blank(k); });
             list.forEach(r => {
@@ -1982,7 +1982,9 @@ function resolveUser(email) {
                 if (!t) return;
                 t.ho++;
                 if (hasGroup(r, 'Hộ nghèo')) t.ngheo++;
-                if (hasGroup(r, 'Hộ cận nghèo')) t.canNgheo++;
+                if (hasGroup(r, 'Hộ cận nghèo') && !hasGroup(r, 'Hộ nghèo')) t.canNgheo++;
+                const c = povertyClass(r);
+                if (c === 'thoatNgheo' || c === 'thoatCan' || c === 'khac') t[c]++;
                 if (hasGroup(r, 'NCT neo đơn')) t.nct++;
                 if (r.co_bhyt === true) t.bhyt++;
                 if (r.co_bhxh === true) t.bhxh++;
@@ -2050,6 +2052,7 @@ function resolveUser(email) {
             if (size.x && size.y && map._loaded) heatLayer = L.heatLayer(points, { radius: 30, blur: 22, max: 3, maxZoom: 15, minOpacity: 0.35 }).addTo(map);
         }
 
+        let lastFiltered = [];   // danh sách theo bộ lọc đang chọn, dùng khi xuất Excel
         function renderAll() {
             const yearFilter = document.getElementById('filterYear').value;
             const kvFilter = document.getElementById('filterKv').value;
@@ -2068,6 +2071,7 @@ function resolveUser(email) {
             );
 
             const filtered = noKv.filter(r => kvFilter === 'all' || r.ma_kv === kvFilter);
+            lastFiltered = filtered;
 
             const total = filtered.length;
             const ngheo = filtered.filter(r => hasGroup(r, 'Hộ nghèo')).length;
@@ -2165,6 +2169,7 @@ function resolveUser(email) {
             if ((g === 'Hộ nghèo' && r.thoat_ngheo) || (g === 'Hộ cận nghèo' && r.thoat_can_ngheo)) return false;
             return r.nhom_doi_tuong === g || (Array.isArray(r.nhom_phu) && r.nhom_phu.includes(g));
         }
+        const povertyClass = r => hasGroup(r, 'Hộ nghèo') ? 'ngheo' : hasGroup(r, 'Hộ cận nghèo') ? 'can' : r.thoat_ngheo ? 'thoatNgheo' : r.thoat_can_ngheo ? 'thoatCan' : 'khac';
         const exitLabels = r => [r.thoat_ngheo && 'Thoát hộ nghèo', r.thoat_can_ngheo && 'Thoát hộ cận nghèo'].filter(Boolean);
         function initTaxonomy() {
             const opt = (v, t) => `<option value="${escHtml(v)}">${escHtml(t || v)}</option>`;
@@ -2579,10 +2584,12 @@ function resolveUser(email) {
         }
 
         // ---------- Xuất Excel ----------
-        function exportExcel() {
+        function exportExcel(backupAll) {
             if (!xlReady()) return;
             if (!records.length) { alert('Chưa có dữ liệu để xuất.'); return; }
-            const list = [...records].sort((a, b) =>
+            const source = backupAll === true ? records : lastFiltered;
+            if (!source.length) { alert('Không có hộ phù hợp với bộ lọc để xuất.'); return; }
+            const list = [...source].sort((a, b) =>
                 (Number(b.nam_ra_soat) - Number(a.nam_ra_soat)) ||
                 String(a.ma_kv).localeCompare(String(b.ma_kv), 'vi', { numeric: true }) ||
                 String(a.ma_ho).localeCompare(String(b.ma_ho), 'vi', { numeric: true }));
@@ -2636,7 +2643,7 @@ function resolveUser(email) {
                 const cell = (sheet === 'ho' ? ws1 : ws4)[XLSX.utils.encode_cell({ r: row, c: col })];
                 if (cell) cell.l = { Target: target };
             });
-            XLSX.writeFile(wb, `ho_khao_sat_${new Date().toISOString().slice(0, 10)}.xlsx`);
+            XLSX.writeFile(wb, `ho_khao_sat_${backupAll === true ? 'sao_luu_' : ''}${new Date().toISOString().slice(0, 10)}.xlsx`);
         }
 
         // ---------- Xuất Excel: tổng hợp theo khu vực (chỉ admin) ----------
@@ -2649,11 +2656,11 @@ function resolveUser(email) {
             const aoa = [
                 [`Tổng hợp theo khu vực - ${year === 'all' ? 'tất cả năm rà soát' : 'năm rà soát ' + year} (theo bộ lọc đang chọn)`],
                 [],
-                ['Khu vực', 'Số hộ', 'Hộ nghèo', 'Hộ cận nghèo', 'NCT neo đơn', 'Số hộ có BHYT', '% có BHYT', 'Số hộ có BHXH', '% có BHXH', 'Số hộ đã được hỗ trợ', 'Tổng giá trị hỗ trợ (đồng)'],
-                ...kvSummaryRows.map(t => [t.kv, t.ho, t.ngheo, t.canNgheo, t.nct, t.bhyt, pct(t.bhyt, t.ho), t.bhxh, pct(t.bhxh, t.ho), t.daHt, t.giaTri])
+                ['Khu vực', 'Số hộ', 'Hộ nghèo', 'Hộ cận nghèo', 'Thoát nghèo', 'Thoát cận nghèo', 'Đối tượng khác', 'NCT neo đơn', 'Số hộ có BHYT', '% có BHYT', 'Số hộ có BHXH', '% có BHXH', 'Số hộ đã được hỗ trợ', 'Tổng giá trị hỗ trợ (đồng)'],
+                ...kvSummaryRows.map(t => [t.kv, t.ho, t.ngheo, t.canNgheo, t.thoatNgheo, t.thoatCan, t.khac, t.nct, t.bhyt, pct(t.bhyt, t.ho), t.bhxh, pct(t.bhxh, t.ho), t.daHt, t.giaTri])
             ];
             const ws = XLSX.utils.aoa_to_sheet(aoa);
-            ws['!cols'] = [12, 9, 11, 13, 13, 15, 11, 15, 11, 20, 24].map(w => ({ wch: w }));
+            ws['!cols'] = [12, 9, 11, 13, 13, 16, 15, 13, 15, 11, 15, 11, 20, 24].map(w => ({ wch: w }));
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, 'Tổng hợp theo KV');
             XLSX.writeFile(wb, `tong_hop_theo_khu_vuc_${year}_${new Date().toISOString().slice(0, 10)}.xlsx`);
@@ -3206,7 +3213,7 @@ function resolveUser(email) {
 
         function adCount(list) {
             const n = f => list.filter(f).length;
-            return { ho: list.length, ngheo: n(r => hasGroup(r, 'Hộ nghèo')), can: n(r => hasGroup(r, 'Hộ cận nghèo')), nct: n(r => hasGroup(r, 'NCT neo đơn')), bhyt: n(r => r.co_bhyt === true), bhxh: n(r => r.co_bhxh === true) };
+            return { ho: list.length, ngheo: n(r => povertyClass(r) === 'ngheo'), can: n(r => povertyClass(r) === 'can'), thoatNgheo: n(r => povertyClass(r) === 'thoatNgheo'), thoatCan: n(r => povertyClass(r) === 'thoatCan'), khac: n(r => povertyClass(r) === 'khac'), nct: n(r => hasGroup(r, 'NCT neo đơn')), bhyt: n(r => r.co_bhyt === true), bhxh: n(r => r.co_bhxh === true) };
         }
         const adPct = (n, d) => d ? Math.round(n / d * 100) + '%' : '0%';
 
@@ -3224,10 +3231,16 @@ function resolveUser(email) {
 
             const stat = (label, value, note, color) => `<div class="card ad-stat">${color ? `<span class="dot" style="background:${color}"></span>` : ''}${label}<b>${value}</b><small>${note}</small></div>`;
             const rate = (label, n) => `<div class="card ad-stat">${label}<b>${adPct(n, all.ho)}</b><div class="bar"><i style="width:${adPct(n, all.ho)}"></i></div></div>`;
-            $ad('adStats').innerHTML = stat('Tổng số hộ', all.ho, `${withData} / 22 khu vực có dữ liệu`)
-                + stat('Hộ nghèo', all.ngheo, `${adPct(all.ngheo, all.ho)} tổng số hộ · ${filtered.filter(r => r.thoat_ngheo).length} đã thoát`, '#b42318')
-                + stat('Cận nghèo', all.can, `${adPct(all.can, all.ho)} tổng số hộ · ${filtered.filter(r => r.thoat_can_ngheo).length} đã thoát`, '#d97706')
-                + stat('NCT neo đơn', all.nct, `${adPct(all.nct, all.ho)} tổng số hộ`, '#1d4ed8')
+            // Hộ đã thoát nhưng đang được tính ở nhóm nghèo / cận nghèo
+            const moved = (flag, cls) => { const k = filtered.filter(r => r[flag] && povertyClass(r) !== cls).length; return k ? ` · +${k} ở nhóm khác` : ''; };
+            const share = n => `${adPct(n, all.ho)} tổng hộ`;
+            $ad('adStats').innerHTML = stat('Tổng số hộ', all.ho, `= ${all.ngheo} + ${all.can} + ${all.thoatNgheo} + ${all.thoatCan} + ${all.khac} · ${withData}/22 KV`)
+                + stat('Hộ nghèo', all.ngheo, share(all.ngheo), '#b42318')
+                + stat('Cận nghèo', all.can, share(all.can), '#d97706')
+                + stat('Thoát nghèo', all.thoatNgheo, share(all.thoatNgheo) + moved('thoat_ngheo', 'thoatNgheo'), '#0f766e')
+                + stat('Thoát cận nghèo', all.thoatCan, share(all.thoatCan) + moved('thoat_can_ngheo', 'thoatCan'), '#65a30d')
+                + stat('Đối tượng khác', all.khac, share(all.khac), '#78716c')
+                + stat('NCT neo đơn', all.nct, `${share(all.nct)} · có thể trùng`, '#1d4ed8')
                 + rate('Có BHYT', all.bhyt) + rate('Có BHXH', all.bhxh);
 
             // ----- Danh sách -----
@@ -3259,7 +3272,7 @@ function resolveUser(email) {
             // ----- Tổng hợp theo khu vực -----
             const scope = kvs.filter(k => $ad('filterKv').value === 'all' || k === $ad('filterKv').value);
             const empty = scope.filter(k => !sum[k].ho).length;
-            const row = (label, t, cls = '') => `<tr class="${cls}"><td>${label}</td><td>${t.ho}</td><td>${t.ngheo}</td><td>${t.can}</td><td>${t.nct}</td><td>${adPct(t.bhyt, t.ho)}</td><td>${adPct(t.bhxh, t.ho)}</td></tr>`;
+            const row = (label, t, cls = '') => `<tr class="${cls}"><td>${label}</td><td>${t.ho}</td><td>${t.ngheo}</td><td>${t.can}</td><td>${t.thoatNgheo}</td><td>${t.thoatCan}</td><td>${t.khac}</td><td>${t.nct}</td><td>${adPct(t.bhyt, t.ho)}</td><td>${adPct(t.bhxh, t.ho)}</td></tr>`;
             $ad('adKvRows').innerHTML = scope.filter(k => AD.allKv || sum[k].ho).map(k => row(k, sum[k])).join('') + row('Toàn phường', all, 'total');
             $ad('adKvToggle').textContent = AD.allKv ? 'Ẩn khu vực chưa có dữ liệu' : `Hiện cả ${empty} khu vực chưa có dữ liệu`;
             $ad('adKvToggle').hidden = !empty;
