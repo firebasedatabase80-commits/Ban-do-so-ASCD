@@ -322,7 +322,9 @@ L.HeatLayer=(L.Layer?L.Layer:L.Class).extend({initialize:function(t,i){this._lat
             <button id="btnExportCsv" onclick="exportCSV()" class="hidden bg-slate-900 hover:bg-black text-white text-xs font-semibold px-3 py-1.5 rounded-lg">
                 Xuất CSV
             </button>
-            <button onclick="logout()" class="bg-white/15 hover:bg-white/25 text-white text-xs font-medium px-2.5 py-1.5 rounded-lg">
+            <button id="btnDoiMk" type="button" onclick="moDoiMk()" class="hidden bg-white/15 hover:bg-white/25 text-white text-xs font-medium px-2.5 py-1.5 rounded-lg">Đổi mật khẩu</button>
+<button id="btnDsMk" type="button" onclick="moDsMk()" class="hidden bg-white/15 hover:bg-white/25 text-white text-xs font-medium px-2.5 py-1.5 rounded-lg">Tài khoản khu vực</button>
+<button onclick="logout()" class="bg-white/15 hover:bg-white/25 text-white text-xs font-medium px-2.5 py-1.5 rounded-lg">
                 Đăng xuất
             </button>
         </div>
@@ -1256,6 +1258,7 @@ L.HeatLayer=(L.Layer?L.Layer:L.Class).extend({initialize:function(t,i){this._lat
             setupKvDropdowns();
             initMap();
             await loadRecords();
+            sauDangNhap();
         }
 
         function quickFill(email) {
@@ -1342,12 +1345,13 @@ function resolveUser(email) {
             document.getElementById('loginScreen').classList.add('hidden');
             setupKvDropdowns();
             initMap();
-            await loadRecords();
+            await loadRecords(); sauDangNhap();
         });
 
         async function logout() {
             if (isSupabaseEnabled) await supabaseClient.auth.signOut();
             currentUser = null;
+            dongMk();
             isSupabaseEnabled = SUPABASE_CONFIGURED;   // thoát demo: trả lại chế độ thật
             isDemoSession = false;
             document.getElementById('demoBadge').classList.add('hidden');
@@ -3561,5 +3565,124 @@ function resolveUser(email) {
         </div>
     </div>
     <div id="toast" class="hidden fixed left-1/2 -translate-x-1/2 bottom-6 px-4 py-2 rounded-lg shadow-lg text-sm font-medium text-white" style="z-index:3100" role="status" aria-live="polite"></div>
+<style>
+.mk{margin:auto;width:min(94vw,26rem);max-height:90vh;border:0;border-radius:14px;padding:1.25rem;color:#0f172a;background:#fff}
+.mk.rong{width:min(96vw,44rem)}
+.mk::backdrop{background:rgba(15,23,42,.6)}
+.mk h2{font-size:1.1rem;font-weight:700;margin-bottom:.5rem}
+.mk p{font-size:.85rem;margin:.4rem 0}
+.mk input[type=password],.mk input[type=text]{width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:.55rem .7rem;margin:.3rem 0}
+.mk button{border-radius:8px;padding:.45rem .8rem;font-size:.85rem;font-weight:600;background:#e2e8f0}
+.mk button.chinh{background:#0f766e;color:#fff}
+.mk table{width:100%;font-size:.8rem;border-collapse:collapse}
+.mk th,.mk td{border-bottom:1px solid #e2e8f0;padding:.4rem;text-align:left;white-space:nowrap}
+</style>
+<dialog id="dlgDoiMk" class="mk">
+  <form id="formDoiMk">
+    <h2>Đổi mật khẩu</h2>
+    <p>Chỉ bạn biết mật khẩu này. Nếu quên, hãy báo quản trị viên đặt lại.</p>
+    <input id="mkMoi" type="password" minlength="8" required placeholder="Mật khẩu mới (từ 8 ký tự)" autocomplete="new-password">
+    <input id="mkLai" type="password" required placeholder="Nhập lại mật khẩu mới" autocomplete="new-password">
+    <label style="font-size:.8rem"><input type="checkbox" onchange="mkMoi.type=mkLai.type=this.checked?'text':'password'"> Hiện mật khẩu</label>
+    <p id="mkBao" role="status"></p>
+    <button class="chinh" id="mkLuu">Lưu mật khẩu</button>
+    <button type="button" onclick="dlgDoiMk.close()">Để sau</button>
+  </form>
+</dialog>
+<dialog id="dlgDsMk" class="mk rong">
+  <h2>Tài khoản khu vực</h2>
+  <p id="dsBao" role="status"></p>
+  <div style="overflow:auto"><table><thead><tr><th>Khu vực</th><th>Email</th><th>Trạng thái</th><th>Cập nhật</th><th></th></tr></thead><tbody id="dsBody"></tbody></table></div>
+  <p><button type="button" onclick="dlgDsMk.close()">Đóng</button></p>
+</dialog>
+<script>
+const demoMk = {};        // bản demo: chỉ giữ trong bộ nhớ, tải lại trang là mất
+let mkChoLuu = null;      // đã đổi trên Supabase nhưng chưa ghi nhận được
+
+async function goiMk(ten, thamSo) {
+    const { data, error } = await supabaseClient.rpc(ten, thamSo);
+    if (error) throw error;
+    return data;
+}
+function dongMk() {
+    dlgDoiMk.close(); dlgDsMk.close(); formDoiMk.reset(); dsBody.textContent = ''; mkChoLuu = null;
+    document.getElementById('loginPassword').value = '';
+}
+function moDoiMk() {
+    formDoiMk.reset(); mkMoi.type = mkLai.type = 'password'; mkBao.textContent = '';
+    dlgDoiMk.showModal();
+}
+async function sauDangNhap() {
+    if (!currentUser) return;
+    const laKv = currentUser.role === 'kv';
+    btnDoiMk.classList.toggle('hidden', !laKv);
+    btnDsMk.classList.toggle('hidden', laKv);
+    if (!laKv) return;
+    let daDoi = Boolean(demoMk[currentUser.maKv]?.tuDoi);
+    if (isSupabaseEnabled) {
+        try { daDoi = await goiMk('da_doi_mat_khau'); }
+        catch (e) { console.error(e); return; }
+    }
+    if (!daDoi) moDoiMk();
+}
+formDoiMk.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const mk = mkMoi.value;
+    if (mk !== mkLai.value) { mkBao.textContent = 'Hai lần nhập chưa giống nhau.'; return; }
+    mkLuu.disabled = true; mkBao.textContent = 'Đang lưu...';
+    try {
+        if (isSupabaseEnabled) {
+            await goiMk('da_doi_mat_khau');   // kiểm tra SQL đã cài trước khi đổi
+            if (mk !== mkChoLuu) {
+                const { error } = await supabaseClient.auth.updateUser({ password: mk });
+                if (error) throw error;
+                mkChoLuu = mk;
+            }
+            await goiMk('luu_mat_khau', { p_mat_khau: mk });
+            mkChoLuu = null;
+        } else {
+            demoMk[currentUser.maKv] = { tuDoi: true, luc: new Date() };
+        }
+        dlgDoiMk.close();
+        showToast('Đã đổi mật khẩu');
+    } catch (err) {
+        mkBao.textContent = (mkChoLuu ? 'Mật khẩu đã đổi nhưng chưa ghi nhận được, hãy bấm Lưu lại. ' : 'Chưa đổi được mật khẩu. ') + (err.message || '');
+    } finally { mkLuu.disabled = false; }
+});
+async function moDsMk() {
+    dsBody.textContent = ''; dsBao.textContent = 'Đang tải...';
+    if (!dlgDsMk.open) dlgDsMk.showModal();
+    try {
+        const ds = isSupabaseEnabled ? await goiMk('ds_mat_khau')
+            : Object.entries(demoMk).map(([k, v]) => ({ ma_kv: k, email: 'demo', tu_doi: v.tuDoi, cap_nhat: v.luc }));
+        dsBao.textContent = ds.length ? '' : 'Chưa có tài khoản khu vực nào.';
+        ds.sort((a, b) => a.ma_kv.localeCompare(b.ma_kv, 'vi', { numeric: true }));
+        ds.forEach(r => {
+            const tr = dsBody.insertRow();
+            tr.insertCell().textContent = r.ma_kv;
+            tr.insertCell().textContent = r.email;
+            tr.insertCell().textContent = r.tu_doi ? 'Đã tự đổi' : 'Đang dùng mật khẩu được cấp';
+            tr.insertCell().textContent = r.cap_nhat ? new Date(r.cap_nhat).toLocaleString('vi-VN') : '';
+            const cuoi = tr.insertCell();
+            if (r.mat_khau) {
+                const xem = document.createElement('button');
+                xem.type = 'button'; xem.textContent = 'Xem';
+                xem.onclick = () => { const an = xem.textContent === 'Xem'; o.firstChild.textContent = an ? r.mat_khau : '••••••'; xem.textContent = an ? 'Ẩn' : 'Xem'; };
+                o.append('••••••', ' ', xem);
+            } else o.textContent = 'Chưa đổi';
+            if (!isSupabaseEnabled) return;
+            const nut = document.createElement('button');
+            nut.type = 'button'; nut.textContent = 'Đặt lại';
+            nut.onclick = async () => {
+                const moi = prompt(`Mật khẩu mới cho ${r.email} (từ 8 ký tự):`);
+                if (moi === null) return;
+                try { await goiMk('dat_lai_mat_khau', { p_email: r.email, p_moi: moi }); await moDsMk(); dsBao.textContent = `Đã đặt lại mật khẩu cho ${r.email}.`; }
+                catch (e) { dsBao.textContent = 'Chưa đặt lại được: ' + e.message; }
+            };
+            cuoi.append(nut);
+        });
+    } catch (e) { dsBao.textContent = 'Không tải được danh sách: ' + e.message; }
+}
+</script>
 </body>
 </html>
